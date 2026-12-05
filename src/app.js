@@ -620,10 +620,13 @@ function getCompAverage(compRange) {
 }
 
 async function loadDemoRefreshStatus() {
+  const labelEl = document.getElementById("dashboardDemoRefreshLabel");
   const timeEl = document.getElementById("dashboardDemoRefreshTime");
   const detailsEl = document.getElementById("dashboardDemoRefreshDetails");
 
-  if (!timeEl || !detailsEl) return;
+  if (!labelEl || !timeEl || !detailsEl) return;
+
+  labelEl.textContent = "Last recorded DEMO sync:";
 
   try {
     const response = await fetch("/api/demo-refresh/latest");
@@ -634,7 +637,7 @@ async function loadDemoRefreshStatus() {
 
     const data = await response.json();
     if (data.snapshot?.capturedAt) {
-      document.getElementById("dashboardDemoRefreshLabel").textContent = "Your DEMO snapshot:";
+      labelEl.textContent = "Your DEMO snapshot:";
       timeEl.textContent = new Date(data.snapshot.capturedAt).toLocaleString(undefined, { timeZoneName: "short" });
       detailsEl.textContent = " · Protected LIVE data at your time of entry";
       return;
@@ -649,9 +652,12 @@ async function loadDemoRefreshStatus() {
 
     const completedAt = new Date(refresh.completed_at);
 
-    timeEl.textContent = completedAt.toLocaleString();
+    timeEl.textContent = completedAt.toLocaleString(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short"
+    });
     detailsEl.textContent =
-      ` · ${refresh.status} · ${Number(refresh.rows_synced || 0).toLocaleString()} rows synced`;
+      ` · ${Number(refresh.rows_synced || 0).toLocaleString()} rows synced`;
   } catch (error) {
     console.error("Failed to load demo refresh status:", error);
     timeEl.textContent = "Unavailable";
