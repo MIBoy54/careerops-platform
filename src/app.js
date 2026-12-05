@@ -619,54 +619,33 @@ function getCompAverage(compRange) {
   return (low + high) / 2;
 }
 
-async function loadDemoRefreshStatus() {
-  const labelEl = document.getElementById("dashboardDemoRefreshLabel");
+async function loadDemoSnapshotStatus() {
+  if (APP_ENV !== "demo") return;
+
+  const statusEl = document.getElementById("dashboardDemoSnapshotStatus");
   const timeEl = document.getElementById("dashboardDemoRefreshTime");
-  const detailsEl = document.getElementById("dashboardDemoRefreshDetails");
+  if (!statusEl || !timeEl) return;
 
-  if (!labelEl || !timeEl || !detailsEl) return;
-
-  labelEl.textContent = "Last recorded DEMO sync:";
+  statusEl.hidden = true;
 
   try {
     const response = await fetch("/api/demo-refresh/latest");
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
+    const { snapshot } = await response.json();
+    if (!snapshot?.capturedAt) return;
 
-    const data = await response.json();
-    if (data.snapshot?.capturedAt) {
-      labelEl.textContent = "Your DEMO snapshot:";
-      timeEl.textContent = new Date(data.snapshot.capturedAt).toLocaleString(undefined, { timeZoneName: "short" });
-      detailsEl.textContent = " · Protected LIVE data at your time of entry";
-      return;
-    }
-    const refresh = data.refresh;
-
-    if (!refresh || !refresh.completed_at) {
-      timeEl.textContent = "No completed refresh recorded";
-      detailsEl.textContent = "";
-      return;
-    }
-
-    const completedAt = new Date(refresh.completed_at);
-
-    timeEl.textContent = completedAt.toLocaleString(undefined, {
-      dateStyle: "medium",
-      timeStyle: "short"
+    timeEl.textContent = new Date(snapshot.capturedAt).toLocaleString(undefined, {
+      timeZoneName: "short"
     });
-    detailsEl.textContent =
-      ` · ${Number(refresh.rows_synced || 0).toLocaleString()} rows synced`;
+    statusEl.hidden = false;
   } catch (error) {
-    console.error("Failed to load demo refresh status:", error);
-    timeEl.textContent = "Unavailable";
-    detailsEl.textContent = "";
+    console.error("Failed to load DEMO snapshot status:", error);
   }
 }
 
 function updateDashboard() {
-  loadDemoRefreshStatus();
+  loadDemoSnapshotStatus();
   updateWorkflowTotals();
   const total = contacts.length;
 
