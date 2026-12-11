@@ -541,7 +541,8 @@ try {
         address,
         website,
         notes,
-        industry
+        industry,
+        entered_by
       FROM recruiter_tracker
       ORDER BY id DESC
     `);
@@ -951,8 +952,9 @@ app.post("/api/contacts", requireAuth, async (req, res) => {
         industry,
         notes,
         stage_entered_at,
-        interview_date
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, IF(? IS NULL, NULL, UTC_TIMESTAMP()), ?)
+        interview_date,
+        entered_by
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, IF(? IS NULL, NULL, UTC_TIMESTAMP()), ?, ?)
       `,
       [
         date_contacted || null,
@@ -976,7 +978,8 @@ app.post("/api/contacts", requireAuth, async (req, res) => {
         industry || null,
         notes || null,
         hiring_stage || null,
-        req.body.interview_date ?? null
+        req.body.interview_date ?? null,
+        workflow.values.entered_by ?? null
       ]
     );
 
@@ -1162,7 +1165,8 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
           address = ?,
           website = ?,
           industry = CASE WHEN ? THEN ? ELSE industry END,
-          notes = ?
+          notes = ?,
+          entered_by = CASE WHEN ? THEN ? ELSE entered_by END
         WHERE id = ?
       `,
       [
@@ -1190,6 +1194,7 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
         website || null,
         Object.hasOwn(req.body, "industry"), industry || null,
         notes || null,
+        Object.hasOwn(workflow.values, 'entered_by'), workflow.values.entered_by ?? null,
         id
       ]
     );

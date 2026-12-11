@@ -2,8 +2,8 @@ export const ROLE_TYPES=Object.freeze(['Consultant','Individual Contributor','Le
 export const HIRING_STAGES=Object.freeze(['Applied','Recruiter Interview','Submitted','HR Interview','Hiring Interview','Offer Letter']);
 export const POSITION_STATUSES=Object.freeze(['Accepted','Awaiting Decision','Closed','Ghosted','Hired','On-hold','Rejected']);
 export const INTERVIEW_STAGES=Object.freeze(['Recruiter Interview','HR Interview','Hiring Interview']);
-const fields={role_category:ROLE_TYPES,hiring_stage:HIRING_STAGES,position_status:POSITION_STATUSES};
-const labels={role_category:'Role Type',hiring_stage:'Hiring Workflow',position_status:'Position Status'};
+const fields={role_category:ROLE_TYPES,hiring_stage:HIRING_STAGES,position_status:POSITION_STATUSES,entered_by:['Bruce','Gabe']};
+const labels={role_category:'Role Type',hiring_stage:'Hiring Workflow',position_status:'Position Status',entered_by:'Entered By'};
 const key=value=>String(value??'').trim().toLowerCase();
 
 // Omission is distinct from an explicit clear: older clients must not erase

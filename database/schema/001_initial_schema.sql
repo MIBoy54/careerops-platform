@@ -50,6 +50,7 @@ CREATE TABLE `recruiter_tracker` (
   `position_status` varchar(40) DEFAULT NULL,
   `stage_entered_at` datetime DEFAULT NULL,
   `interview_date` date DEFAULT NULL,
+  `entered_by` varchar(16) DEFAULT NULL,
   `location` varchar(255) DEFAULT NULL,
   `comp_range` varchar(100) DEFAULT NULL,
   `status` varchar(50) DEFAULT NULL,

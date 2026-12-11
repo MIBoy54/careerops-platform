@@ -18,6 +18,8 @@ test('owner creates independent workflow fields, edits stages and filters Hired 
   expect(await page.locator('#role_category option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean))).toEqual(['Consultant','Individual Contributor','Leadership']);
   expect(await page.locator('#hiring_stage option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean))).toEqual(['Applied','Recruiter Interview','Submitted','HR Interview','Hiring Interview','Offer Letter']);
   expect(await page.locator('#position_status option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean))).toEqual(['Accepted','Awaiting Decision','Closed','Ghosted','Hired','On-hold','Rejected']);
+  await expect(page.getByLabel('Entered By')).toHaveValue('Bruce');
+  await page.getByLabel('Entered By').selectOption('Gabe');
   const company='WF canonical '+Date.now();
   await page.locator('#recruiter_name').fill('Workflow fixture');
   await page.locator('#company').fill(company);
@@ -33,11 +35,14 @@ test('owner creates independent workflow fields, edits stages and filters Hired 
   expect(response.status()).toBe(201);id=(await response.json()).id;
   await expect(page.locator('#company')).toHaveValue('');
   await find(page,id);
+  await expect(page.getByLabel('Entered By')).toHaveValue('Gabe');
+  await page.getByLabel('Entered By').selectOption('Bruce');
   await expect(page.locator('#hiring_stage')).toHaveValue('Recruiter Interview');
   await page.locator('#hiring_stage').selectOption('Submitted');await page.locator('#position_status').selectOption('On-hold');
   let saved=page.waitForResponse(r=>r.url().endsWith('/api/contacts/'+id)&&r.request().method()==='PUT');
   await page.locator('#contactForm button[type="submit"]').click();expect((await saved).status()).toBe(200);
   await expect(page.locator('#company')).toHaveValue('');await find(page,id);
+  await expect(page.getByLabel('Entered By')).toHaveValue('Bruce');
   await expect(page.locator('#hiring_stage')).toHaveValue('Submitted');await expect(page.locator('#position_status')).toHaveValue('On-hold');
   await page.locator('#hiring_stage').selectOption('Hiring Interview');await page.locator('#position_status').selectOption('Hired');
   saved=page.waitForResponse(r=>r.url().endsWith('/api/contacts/'+id)&&r.request().method()==='PUT');
@@ -71,7 +76,7 @@ test('editing ambiguous legacy data does not guess or discard its classification
   id=(await response.json()).id;
   await page.reload();await expect(page.locator('html')).toHaveAttribute('data-careerops-ready','true');
   await find(page,id);
-  for(const field of ['role_category','hiring_stage','position_status'])await expect(page.locator('#'+field)).toHaveValue('');
+  for(const field of ['role_category','hiring_stage','position_status','entered_by'])await expect(page.locator('#'+field)).toHaveValue('');
   await expect(page.locator('#legacyWorkflowContext')).toContainText('QE Transformation');
   await expect(page.locator('#legacyWorkflowContext')).toContainText('Offer');
   await page.locator('#notes').fill('Edited fixture note');
