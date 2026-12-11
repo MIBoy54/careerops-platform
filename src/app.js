@@ -989,7 +989,7 @@ function getContactStatusBucket(contact) { return contactStatusBucket(contact); 
 
 function showWorkflowContext(contact) {
   if (!form?.elements) return;
-  for (const field of ['role_category','hiring_stage','position_status']) {
+  for (const field of ['role_category','hiring_stage','position_status','entered_by']) {
     if (form.elements[field]) form.elements[field].value = contact[field] ?? "";
   }
   const context = document.getElementById('legacyWorkflowContext');
