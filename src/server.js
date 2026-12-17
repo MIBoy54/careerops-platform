@@ -439,7 +439,8 @@ app.get("/api/auth/me", requireAuth, async (req, res) => {
 
   res.json({
     user: req.session.user,
-    app_env: APP_ENV
+    app_env: APP_ENV,
+    follow_up_enabled: enhanced
   });
 });
 

@@ -108,11 +108,17 @@ test('guest can view canonical fields but cannot change or save them',async({pag
 });
 test('follow-up queue opens a contact and records a response without sending outreach',async({page})=>{
  const contact={id:313,company:'Synthetic Health',recruiter_name:'Test',hiring_stage:'2nd Interview',position_status:'Awaiting Decision',entered_by:'Dot',workflow_version:2,follow_up_status:{state:'Due today',due:'2026-12-17'}};
- await page.route('**/api/contacts',route=>route.fulfill({headers:{'X-Follow-Up':'enabled'},json:[contact]}));
+ await page.route('**/api/auth/me',async route=>{
+ const response=await route.fetch();
+ await route.fulfill({response,json:{...await response.json(),follow_up_enabled:true}});
+ });
+ await page.route('**/api/contacts',route=>route.fulfill({json:[contact]}));
  await login(page);
  await page.locator('[data-target="dashboardSection"]').click();
  await page.locator('#followQueue button').click();
  await expect(page.locator('#planSummary')).toContainText('Due today');
+ await expect(page.locator('#computedDue')).toHaveValue('2026-12-17');
+ await expect(page.locator('.focus-fields')).toHaveCount(1);
  await expect(page.locator('#workflow_version')).toHaveValue('2');
  await page.locator('#position_status').selectOption('Ghosted');
  await page.locator('#last_response_date').fill('2026-12-17');

@@ -1133,3 +1133,16 @@ h2 {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
+
+#contactForm.workflow-editor .grid {grid-template-columns: repeat(3,minmax(0,1fr));margin:12px 0}
+#contactForm.workflow-editor .focus-fields {background:#edf7ef;padding:16px;border-radius:10px}
+#contactForm.workflow-editor .field,#contactForm.workflow-editor input,#contactForm.workflow-editor select {min-width:0}
+#contactForm.workflow-editor .field:has(#notes){grid-column:1/-1}
+#contactForm.workflow-editor .field[hidden]{display:none}
+#contactForm.workflow-editor details{border-bottom:1px solid #dce4df;padding:6px 0}
+#contactForm.workflow-editor summary{cursor:pointer;color:#173d2a;font-weight:600}
+#contactForm.workflow-editor input[readonly]{background:#f4f6f5}
+#contactForm.workflow-editor #planSummary{color:#235b35;font-weight:600}
+#followQueue summary{cursor:pointer;padding:6px 0}
+#followQueue button{display:block;max-width:100%;overflow-wrap:anywhere;text-align:left;margin-bottom:5px}
+@media(max-width:850px){#contactForm.workflow-editor .grid {grid-template-columns:1fr}}

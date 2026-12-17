@@ -1,4 +1,6 @@
 export function arrange(form){
+ if(form.querySelector('#planSummary'))return;
+ form.classList.add('workflow-editor');
  const grid=form.querySelector('.grid');
  const fields={
  role_title:'Role title',requisition_id:'Requisition ID',application_source:'Application source',
@@ -40,13 +42,24 @@ export function arrange(form){
    if(field)to.append(field);
   }
  }
- const top=document.createElement('div');top.className='grid';
- move(top,'company role_title recruiter_name date_contacted hiring_stage position_status strategic_fit_score interview_date next_action follow_up_override expected_decision_date last_response_date');
- top.style.cssText='background:#eef8f1;padding:14px;border-radius:10px';
- grid.before(top,info,draft,log,document.createElement('br'),expand);
+ const identity=document.createElement('div');identity.className='grid';
+ move(identity,'company role_title recruiter_name');
+ const top=document.createElement('div');top.className='grid focus-fields';
+ move(top,'hiring_stage position_status strategic_fit_score next_action follow_up_override');
+ const due=document.createElement('div');
+ due.className='field';
+ due.innerHTML='<label for="computedDue">Follow-up date</label><input readonly id="computedDue" placeholder="Calculated on save">';
+ top.insertBefore(due,top.querySelector('#follow_up_override').closest('.field'));
+ const secondary=document.createElement('div');secondary.className='grid';
+ move(secondary,'date_contacted expected_decision_date last_response_date interview_date');
+ top.querySelector('label[for=hiring_stage]').textContent='Hiring stage';
+ form.querySelector('label[for=role_level]').textContent='Role level';
+ const next=top.querySelector('#next_action').closest('.field');next.classList.add('action-wide');
+ grid.before(identity,top,info,secondary,draft,log,document.createElement('br'),expand);
  for(const [title,names] of [
  ['Opportunity','role_level role_category role_type location comp_range requisition_id application_source industry industry_source'],
- ['Contact & notes','relationship_status phone email address website notes'],
+ ['Contact details','relationship_status phone email address website'],
+ ['Activity & notes','notes'],
  ['History & verification','entered_by updated_by last_verified_date stage_entered_at last_follow_up_date follow_up_count ghosted_date']]){
   const d=document.createElement('details'),summary=document.createElement('summary'),box=document.createElement('div');
   summary.textContent=title;summary.style.cssText='cursor:pointer;font-weight:bold;padding:14px 0';
@@ -58,6 +71,13 @@ export function arrange(form){
  form.addEventListener('invalid',e=>{const d=e.target.closest('details');if(d)d.open=true},true);
  form.addEventListener('reset',()=>{info.textContent='Schedule calculated on save';log.hidden=true;form.elements.entered_by.removeAttribute("inert")});
  log.hidden=true;
+ form.addEventListener('change',e=>{
+  if(!['hiring_stage','position_status','last_response_date','expected_decision_date','follow_up_override','strategic_fit_score','interview_date'].includes(e.target.name))return;
+  const closed=['Closed','Ghosted','Rejected','Position Filled','Position Canceled','Withdrawn','Offer Declined','Offer Rescinded','Accepted','Offer Accepted','Hired'].includes(form.elements.position_status.value);
+  due.querySelector('input').value=closed?'No follow-up':form.elements.follow_up_override.value||form.elements.expected_decision_date.value;
+  info.textContent=closed?'Routine reminders paused':'Schedule recalculated on save';
+  log.hidden=true;log.querySelector('input').checked=false;
+ });
  form.elements.last_response_date.onchange=()=>{
   if(form.elements.position_status.value==='Ghosted'&&form.elements.last_response_date.value>=(form.elements.ghosted_date.value||'1000-01-01'))
    form.elements.position_status.value='Awaiting Decision';
@@ -66,9 +86,10 @@ export function arrange(form){
 export function describe(form,c){
  const p=c.follow_up_status;
  if(!p)return;
+ form.querySelector('#computedDue').value=p.due||'';
  form.elements.entered_by.setAttribute("inert","");
  const info=form.querySelector('#planSummary');
- info.textContent='#'+c.id+' · '+p.state+(p.due?' · Follow up '+p.due:'')+(p.limit?' · Ghosted threshold '+p.limit:'');
+ info.textContent='#'+c.id+' · '+p.state+(c.legacy_contact_anchor&&!c.stage_entered_at&&!c.last_response_date?' · Based on Date Contacted '+c.legacy_contact_anchor:'')+(p.due?' · Follow up '+p.due:'')+(p.limit?' · Ghosted threshold '+p.limit:'');
  form.elements.log_follow_up.parentNode.hidden=!p.due;
 }
 export function queue(rows,edit){
