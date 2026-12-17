@@ -1,5 +1,6 @@
 import { installDemoViewRefresh } from './demoViewRefresh.js';
-import {arrange,describe,queue} from './followUpView.js?v=2';
+import {dashboard} from './dashboardView.js';
+import {arrange,describe} from './followUpView.js?v=2';
 import { INDUSTRIES, summarizeIndustries } from "./contactIndustry.js";
 import { STAGES, POSITIONS, contactDimensions, summarizeContacts, filterContacts, sortContacts, badgeTone } from './contactStatusView.js';
 import { contactStatusBucket, INTERVIEW_STAGES, POSITION_STATUSES } from './contactWorkflow.js';
@@ -637,6 +638,7 @@ async function loadDemoRefreshStatus() {
 
     const data = await response.json();
     if (data.snapshot?.capturedAt) {
+      document.getElementById("dashUpdated").textContent="Last updated · "+new Date(data.snapshot.capturedAt).toLocaleString("en-US",{timeZoneName:"short"});
       document.getElementById("dashboardDemoRefreshLabel").textContent = "Your DEMO snapshot:";
       timeEl.textContent = new Date(data.snapshot.capturedAt).toLocaleString(undefined, { timeZoneName: "short" });
       detailsEl.textContent = " · Protected LIVE data at your time of entry";
@@ -861,7 +863,7 @@ const last30Days = contacts.filter(c => {
   return days !== null && days <= 30;
 }).length;
 
-queue(contacts,c=>{showSection("contactFormSection");loadContactForEditing(c)});
+dashboard(contacts,{demo:APP_ENV==='demo',edit:c=>{showSection("contactFormSection");loadContactForEditing(c)},reported:c=>contactDimensions(c).reported==='Reported'});
 const followUpsDue = contacts.filter(c => {
   if(c.follow_up_status)return ['Due today','Overdue','Escalated'].includes(c.follow_up_status.state);
   if (!c.next_follow_up_date) return false;
@@ -1961,7 +1963,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 const refreshSection = sessionStorage.getItem('prodViewReturnSection');
 sessionStorage.removeItem('prodViewReturnSection');
-showSection(sectionOrder.includes(refreshSection) ? refreshSection : 'telemetrySection');
+showSection(sectionOrder.includes(refreshSection) ? refreshSection : 'dashboardSection');
 void installDemoViewRefresh({
   environment: APP_ENV,
   getSelectionCount: () => selectedIds.size,
