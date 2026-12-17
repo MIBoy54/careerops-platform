@@ -126,6 +126,12 @@ test('follow-up queue opens a contact and records a response without sending out
  await expect(page.locator('#careerDash')).toContainText('Reported share');
  await page.locator('.dashTabs').getByText('Pipeline').click();
  await expect(page.locator('#dashboardContactTotals')).toBeVisible();
+ const chart=page.locator('#careerDash article').filter({hasText:'Last recorded stage'});
+ await expect(chart.locator('.dashBar span')).toHaveText(["Applied","Submitted","Recruiter Interview","HR Interview","1st Interview","2nd Interview","3rd Interview","Hiring Interview","Offer Letter"]);
+ await expect(chart.locator('.dashBar b')).toHaveText(['0','0','0','0','0','1','0','0','0']);
+ await chart.locator('.dashBar').filter({hasText:'2nd Interview'}).click();
+ await expect(page.locator('#dashRecords')).toContainText('Synthetic Health');
+ await page.locator('#dashRecords .dashClose').click();
  await page.locator('.dashTabs').getByText('Today').click();
  await page.locator('#followQueue summary').first().click();
  await page.locator('#followQueue button').click();

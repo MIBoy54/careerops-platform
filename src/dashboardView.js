@@ -114,7 +114,18 @@ export function dashboard(rows,{demo,edit,reported}){
    if(view==='Pipeline'){
     metric('Total records',list);metric('Awaiting decision',list.filter(c=>c.position_status==='Awaiting Decision'));
     metric('On hold',list.filter(c=>c.position_status==='On-hold'));metric('Interview stage',list.filter(c=>INTERVIEW_STAGES.includes(stage(c))));
-    breakdown('Last recorded stage',stage,'Includes closed opportunities.');
+    const stages=panel('Last recorded stage','Includes closed opportunities.');
+    const ordered=new Map([
+      'Applied','Submitted','Recruiter Interview','HR Interview',
+      '1st Interview','2nd Interview','3rd Interview','Hiring Interview','Offer Letter'
+    ].map(label=>[label,[]]));
+    for(const contact of list){
+      // The display label differs from the stored final-round value.
+      const label=stage(contact)==='Final Interview'?'Hiring Interview':stage(contact);
+      if(!ordered.has(label))ordered.set(label,[]);
+      ordered.get(label).push(contact);
+    }
+    for(const [label,records] of ordered)bar(stages,label,records,list.length);
     breakdown('Position status',c=>c.position_status);
     root.append(standard);
     if(demo){queue(list,edit);root.append(queueBox)}
