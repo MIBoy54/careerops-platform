@@ -36,7 +36,7 @@ describe('independent contact distributions',()=>{
 });
 describe('sorting and presentation',()=>{
  it('sorts displayed dimensions rather than stale legacy status',()=>{
-  const rows=[{id:1,hiring_stage:'Hiring Interview',status:'Applied'},{id:2,hiring_stage:'Applied',status:'Hired'}];
+  const rows=[{id:1,hiring_stage:'1st Interview',status:'Applied'},{id:2,hiring_stage:'Applied',status:'Hired'}];
   expect(sortContacts(rows,'stage','asc').map(r=>r.id)).toEqual([2,1]);
   expect(sortContacts(rows,'stage','desc').map(r=>r.id)).toEqual([1,2]);
   expect(sortContacts(records,'position','asc').slice(0,2).map(r=>r.id)).toEqual([1,2]);

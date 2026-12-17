@@ -146,3 +146,7 @@ Verified that deployed DEMO enables entry snapshots and reads the protected PROD
 source. A fresh guest capture included the current workflow cleanup, and repeated
 reads kept the same capture timestamp. DEMO source was bound to the demo branch;
 PROD source was bound to main. Data refresh and interface deployment are distinct.
+
+## Contact workflow
+
+The guest form mirrors production stage choices, grouped layout, role-title fallback and search guidance. Expand all and company lookup are available in read-only mode. The guest dashboard groups Ghosted rates by employer and hiring stage. Follow-up dates, drafts, scores and private planning fields are not populated from the production scheduler. Guest refresh continues to use the existing protected snapshot. No production aging worker or database migration runs in DEMO.

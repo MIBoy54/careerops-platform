@@ -1,8 +1,8 @@
 export const ROLE_TYPES=Object.freeze(['Consultant','Individual Contributor','Leadership']);
-export const HIRING_STAGES=Object.freeze(['Applied','Recruiter Interview','Submitted','HR Interview','Hiring Interview','Offer Letter']);
-export const POSITION_STATUSES=Object.freeze(['Accepted','Awaiting Decision','Closed','Ghosted','Hired','On-hold','Rejected']);
-export const INTERVIEW_STAGES=Object.freeze(['Recruiter Interview','HR Interview','Hiring Interview']);
-const fields={role_category:ROLE_TYPES,hiring_stage:HIRING_STAGES,position_status:POSITION_STATUSES,entered_by:['Bruce','Gabe']};
+export const HIRING_STAGES=Object.freeze(['Applied','Recruiter Interview','Submitted','HR Interview','1st Interview','2nd Interview','3rd Interview','Final Interview','Offer Letter']);
+export const POSITION_STATUSES=Object.freeze(['Accepted','Awaiting Decision','Closed','Ghosted','Hired','On-hold','Rejected','Position Filled','Position Canceled','Withdrawn','Offer Received','Offer Declined','Offer Rescinded','Offer Accepted']);
+export const INTERVIEW_STAGES=Object.freeze(['Recruiter Interview','HR Interview','1st Interview','2nd Interview','3rd Interview','Final Interview']);
+const fields={role_category:ROLE_TYPES,hiring_stage:HIRING_STAGES,position_status:POSITION_STATUSES,entered_by:['Bruce','Gabe','Dot']};
 const labels={role_category:'Role Type',hiring_stage:'Hiring Workflow',position_status:'Position Status',entered_by:'Entered By'};
 const key=value=>String(value??'').trim().toLowerCase();
 
@@ -51,15 +51,17 @@ export function compatibilityStatusForCreate(input){
   if(['Hired','Rejected','Closed'].includes(position))return position;
   if(position==='On-hold')return 'On hold';
   if(stage==='Applied'||stage==='Submitted')return stage;
-  if(['Recruiter Interview','HR Interview','Hiring Interview'].includes(stage))return 'Interviewing';
+  if(INTERVIEW_STAGES.includes(stage))return 'Interviewing';
   return position==='Awaiting Decision'?'Awaiting decision':null;
 }
 export function contactStatusBucket(contact){
   const position=key(contact.position_status),stage=key(contact.hiring_stage);
-  if(position==='hired')return 'hired';
+  if(position==='ghosted')return 'ghosted';
+  if(['position filled','position canceled','withdrawn','offer declined','offer rescinded','offer received'].includes(position))return 'otherOutcome';
+  if(position==='offer accepted'||position==='hired')return 'hired';
   if(position==='rejected'||position==='closed')return 'rejectedClosed';
   if(position==='on-hold')return 'onHold';
-  if(['recruiter interview','hr interview','hiring interview'].includes(stage))return 'interviewing';
+  if(INTERVIEW_STAGES.some(v=>key(v)===stage))return 'interviewing';
   if(stage==='applied'||stage==='submitted')return 'appliedSubmitted';
   if(position==='awaiting decision')return 'awaitingDecision';
   const legacy=key(contact.status);

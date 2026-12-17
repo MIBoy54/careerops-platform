@@ -1111,14 +1111,48 @@ h2 {
 #contactsTable th[aria-sort="descending"] { background: #dbeafe; }
 #contactsTable .sort-button:not(:disabled) { display: inline-flex; align-items: center; gap: .35rem; width: 100%; min-height: 32px; white-space: nowrap; }
 #contactsTable .sort-indicator { color: #475569; }
-
-.prod-view-controls[hidden] { display: none; }
-.prod-view-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; width: 100%; padding: 16px; background: white; border: 1px solid #dbe2ea; border-radius: 10px; box-sizing: border-box; }
-.prod-view-controls time { font-weight: 700; }
-#prodViewMessage { flex-basis: 100%; margin: 0; color: #475569; font-size: .85rem; }
-
 .contact-totals-grid [data-interview-stage] { color: inherit; background: transparent; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
 #interviewResults { max-width: min(92vw, 48rem); max-height: 85vh; overflow: auto; }
 #interviewResults th, #interviewResults td { padding: 0.4rem; text-align: left; }
 
 #interviewDateField[hidden], #interviewEditHeader[hidden], #resultsRelationshipHeader[hidden] { display: none; }
+
+#interviewResults th[hidden] { display: none; }
+#interviewResults .results-sort-button,
+#interviewResults th button[data-results-sort] {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  padding: 0.15rem;
+  text-align: left;
+  cursor: pointer;
+}
+#interviewResults th button[data-results-sort]:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+#contactForm.workflow-editor .grid {grid-template-columns: repeat(3,minmax(0,1fr));margin:12px 0}
+#contactForm.workflow-editor .focus-fields {background:#edf7ef;padding:16px;border-radius:10px}
+#contactForm.workflow-editor .field,#contactForm.workflow-editor input,#contactForm.workflow-editor select {min-width:0}
+#contactForm.workflow-editor .field:has(#notes){grid-column:1/-1}
+#contactForm.workflow-editor .field[hidden]{display:none}
+#contactForm.workflow-editor details{border-bottom:1px solid #dce4df;padding:6px 0}
+#contactForm.workflow-editor summary{cursor:pointer;color:#173d2a;font-weight:600}
+#contactForm.workflow-editor input[readonly]{background:#f4f6f5}
+#contactForm.workflow-editor #planSummary{color:#235b35;font-weight:600}
+#followQueue summary{cursor:pointer;padding:6px 0}
+#followQueue button{display:block;max-width:100%;overflow-wrap:anywhere;text-align:left;margin-bottom:5px}
+@media(max-width:850px){#contactForm.workflow-editor .grid {grid-template-columns:1fr}}
+
+#companyHint {display:block;margin-top:5px;font-size:.82rem;color:#475569}
+.autocomplete:has(#companySearchStatus:not(:empty)) #companyHint {display:none}
+#companySearchStatus:empty {display:none}
+#companySuggestions {top:calc(100% + 4px)}
+
+.prod-view-controls[hidden] { display: none; }
+.prod-view-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; width: 100%; padding: 16px; background: white; border: 1px solid #dbe2ea; border-radius: 10px; box-sizing: border-box; }
+.prod-view-controls time { font-weight: 700; }
+#prodViewMessage { flex-basis: 100%; margin: 0; color: #475569; font-size: .85rem; }

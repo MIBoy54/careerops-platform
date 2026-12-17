@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CareerOps Platform</title>
-  <link rel="stylesheet" href="/src/App.css?v=13" />
+  <link rel="stylesheet" href="/src/App.css?v=demo15" />
 </head>
 
 <body>
@@ -40,11 +40,10 @@
           <p id="prodViewMessage" role="status" aria-live="polite">Refresh loads the latest protected data and clears selections and filters.</p>
         </div>
 
-
       </header>
 
 <script>console.log("MAIN HTML SCRIPT LOADED");</script>
-<script type="module" src="/src/app.js?v=13"></script>
+<script type="module" src="/src/app.js?v=demo15"></script>
 
 <section id="telemetrySection" class="careerops-section">
   <div class="page">
@@ -249,6 +248,7 @@
   <p>Last 7 Days: <span id="dashboardLast7Days">0</span></p>
   <p>Last 30 Days: <span id="dashboardLast30Days">0</span></p>
   <p>Follow-Ups Due: <span id="dashboardFollowUpsDue">0</span></p>
+  <div id="followQueue"></div>
 </div>
 
 <div class="dashboard-card">
@@ -287,10 +287,11 @@
               name="company"
               type="text"
               autocomplete="off"
-              placeholder="Type 2 or more characters to search"
+              placeholder="Search or enter a company name"
               role="combobox" aria-autocomplete="list" aria-controls="companySuggestions"
-              aria-expanded="false" aria-describedby="companySearchStatus"
+              aria-expanded="false" aria-describedby="companyHint companySearchStatus"
             />
+              <small id="companyHint">Type at least 2 characters to search saved contacts.</small>
               <div id="companySuggestions" class="suggestions" role="listbox" aria-label="Matching employer contacts"></div>
               <div id="companySearchStatus" class="company-search-status" role="status" aria-live="polite"></div>
             </div>
@@ -323,7 +324,10 @@
 <option value="Recruiter Interview">Recruiter Interview</option>
 <option value="Submitted">Submitted</option>
 <option value="HR Interview">HR Interview</option>
-<option value="Hiring Interview">Hiring Interview</option>
+<option value="1st Interview">1st Interview</option>
+<option value="2nd Interview">2nd Interview</option>
+<option value="3rd Interview">3rd Interview</option>
+<option value="Final Interview">Final Interview</option>
 <option value="Offer Letter">Offer Letter</option></select>
           </div>
           <div class="field" id="interviewDateField" hidden>
@@ -346,6 +350,13 @@
 <option value="Ghosted">Ghosted</option>
 <option value="Hired">Hired</option>
 <option value="On-hold">On-hold</option>
+<option value="Position Filled">Position Filled</option>
+<option value="Position Canceled">Position Canceled</option>
+<option value="Withdrawn">Withdrawn</option>
+<option value="Offer Received">Offer Received</option>
+<option value="Offer Declined">Offer Declined</option>
+<option value="Offer Rescinded">Offer Rescinded</option>
+<option value="Offer Accepted">Offer Accepted</option>
 <option value="Rejected">Rejected</option></select>
           </div>
 
@@ -389,7 +400,8 @@
             <select id="entered_by" name="entered_by">
               <option value="">Not recorded</option>
               <option value="Bruce" selected>Bruce</option>
-              <option value="Gabe">Gabe</option>
+              <option value="Dot">Dot</option>
+<option value="Gabe">Gabe</option>
             </select>
           </div>
         </div>
@@ -521,9 +533,10 @@
 </div>
   <dialog id="interviewResults" aria-labelledby="interviewResultsTitle">
     <h2 id="interviewResultsTitle"></h2>
+    <p id="resultsSortHelp">Click a heading to make it the primary sort. Shift-click to add or reverse a secondary sort.</p>
     <p role="status"></p>
     <table>
-      <thead><tr><th scope="col" id="resultsDateHeader">Interview Date</th><th scope="col">Company</th><th scope="col" id="resultsRelationshipHeader" hidden>Relationship Status</th><th scope="col">Position Status</th><th scope="col" id="interviewEditHeader" hidden>Contact</th></tr></thead>
+      <thead><tr><th scope="col" id="resultsPositionHeader"><button type="button" data-results-sort="position_status" data-sort-label="Position Status">Position Status</button></th><th scope="col" id="resultsRelationshipHeader" hidden><button type="button" data-results-sort="relationship_status" data-sort-label="Relationship Status">Relationship Status</button></th><th scope="col" id="resultsDateHeader"><button type="button" data-results-sort="date" data-sort-label="Date">Interview Date</button></th><th scope="col" id="resultsCompanyHeader"><button type="button" data-results-sort="company" data-sort-label="Company">Company</button></th><th scope="col" id="interviewEditHeader" hidden>Contact</th></tr></thead>
       <tbody></tbody>
     </table>
     <form method="dialog"><button type="submit">Close</button></form>

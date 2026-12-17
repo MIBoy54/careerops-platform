@@ -1,10 +1,12 @@
 import { installDemoViewRefresh } from './demoViewRefresh.js';
+import {arrange,describe,queue} from './followUpView.js?v=2';
 import { INDUSTRIES, summarizeIndustries } from "./contactIndustry.js";
 import { STAGES, POSITIONS, contactDimensions, summarizeContacts, filterContacts, sortContacts, badgeTone } from './contactStatusView.js';
 import { contactStatusBucket, INTERVIEW_STAGES, POSITION_STATUSES } from './contactWorkflow.js';
 import { createSessionTrendLoader } from "./sessionTrendChart.js";
 console.log("app.js loaded");
 let APP_ENV = "production";
+let followUpEnabled=false;
 
 import { validateContact } from "./validateContact.js";
 
@@ -45,7 +47,7 @@ function applyRoleBasedAccess() {
   );
 
   formFields.forEach((el) => {
-    const searchControl = el.id === "company" || el.id === "resetButton" ||
+    const searchControl = el.id === "company" || el.id === "resetButton" || el.id === "expandContactSections" ||
       el.closest("#companySuggestions");
     el.disabled = !admin && !searchControl;
   });
@@ -674,11 +676,11 @@ function updateDashboard() {
   ).length;
 
   const offers = contacts.filter(c =>
-  String(c.status || "").trim().toLowerCase() === "offer"
+  c.position_status==="Offer Received" || (!c.position_status && String(c.status || "").trim().toLowerCase() === "offer")
 ).length;
 
   const accepted = contacts.filter(c =>
-    String(c.status || "").trim().toLowerCase() === "accepted"
+    ["Accepted","Offer Accepted"].includes(c.position_status) || (!c.position_status && String(c.status || "").trim().toLowerCase() === "accepted")
     ).length;
 
   const offerRate = interviewing > 0
@@ -699,7 +701,7 @@ function updateDashboard() {
   const notReported = total - reported;
 
   const stages = summarizeContacts(contacts).stage;
-  const interviewCount = stages["Recruiter Interview"] + stages["HR Interview"] + stages["Hiring Interview"];
+  const interviewCount = INTERVIEW_STAGES.reduce((n,k)=>n+(stages[k]||0),0);
   const interviewRate = total > 0
     ? ((interviewCount / total) * 100).toFixed(1)
     : "0.0";
@@ -859,7 +861,9 @@ const last30Days = contacts.filter(c => {
   return days !== null && days <= 30;
 }).length;
 
+queue(contacts,c=>{showSection("contactFormSection");loadContactForEditing(c)});
 const followUpsDue = contacts.filter(c => {
+  if(c.follow_up_status)return ['Due today','Overdue','Escalated'].includes(c.follow_up_status.state);
   if (!c.next_follow_up_date) return false;
 
   const dueDate = new Date(c.next_follow_up_date);
@@ -885,7 +889,7 @@ const stale = contacts.filter(c => {
 
 document.getElementById("dashboardLast7Days").textContent = last7Days;
 document.getElementById("dashboardLast30Days").textContent = last30Days;
-document.getElementById("dashboardFollowUpsDue").textContent = followUpsDue;
+document.getElementById("dashboardFollowUpsDue").textContent = APP_ENV==="demo"?"Private":followUpsDue;
 
 document.getElementById("dashboardFresh").textContent = fresh;
 document.getElementById("dashboardAging").textContent = aging;
@@ -989,6 +993,12 @@ function normalizeStatus(status) {
 function getContactStatusBucket(contact) { return contactStatusBucket(contact); }
 
 function showWorkflowContext(contact) {
+  const title=form?.elements?.role_title;
+  if(title){
+    title.dataset.inherited=contact.role_title?.trim()?'no':'yes';
+    title.value=title.dataset.inherited==='yes'?contact.role_level??'':contact.role_title;
+  }
+  if(form?.querySelector("#planSummary"))describe(form,contact);
   if (!form?.elements) return;
   for (const field of ['role_category','hiring_stage','position_status','entered_by']) {
     if (form.elements[field]) form.elements[field].value = contact[field] ?? "";
@@ -1002,24 +1012,12 @@ function showWorkflowContext(contact) {
   }
 }
 
-const GHOSTED_CUTOFFS = Object.freeze({
-  Applied: "2026-08-31",
-  Submitted: "2026-09-30"
-});
-
-function stageResultsContacts(stage) {
-  if (Object.hasOwn(GHOSTED_CUTOFFS, stage)) {
-    return contacts.filter(contact => normalizeStatus(contact.status) === normalizeStatus(stage));
-  }
-  return filterContacts(contacts, { stage });
-}
+function stageResultsContacts(stage){return filterContacts(contacts,{stage})}
 
 function updateWorkflowTotals() {
   const summary = summarizeContacts(contacts);
-  for (const stage of Object.keys(GHOSTED_CUTOFFS)) {
-    summary.stage[stage] = stageResultsContacts(stage).length;
-  }
-  const group = (title, entries) => '<section><h3>' + title + '</h3><dl>' + Object.entries(entries).filter(([label]) => label !== 'Unclassified').map(([label, count]) => '<div><dt>' + (title === 'Hiring stage' && (INTERVIEW_STAGES.includes(label) || Object.hasOwn(GHOSTED_CUTOFFS, label) || label === "Offer Letter") ? '<button type="button" data-interview-stage="' + escapeHtml(label) + '">' + escapeHtml(label) + '</button>' : escapeHtml(label)) + '</dt><dd>' + count + '</dd></div>').join('') + '</dl></section>';
+
+  const group = (title, entries) => '<section><h3>' + title + '</h3><dl>' + Object.entries(entries).filter(([label]) => label !== 'Unclassified').map(([label, count]) => '<div><dt>' + (title === 'Hiring stage' && (INTERVIEW_STAGES.includes(label) || ['Applied','Submitted'].includes(label) || label === "Offer Letter") ? '<button type="button" data-interview-stage="' + escapeHtml(label) + '">' + escapeHtml(label) + '</button>' : escapeHtml(label)) + '</dt><dd>' + count + '</dd></div>').join('') + '</dl></section>';
   const html = '<p><strong>All records: ' + summary.total + '</strong></p><div class="contact-totals-grid">' + group('Hiring stage', summary.stage) + group('Position status', summary.position) + group('Reporting', summary.reported) + '</div><p class="summary-note">All records includes contacts without a hiring stage or position status. Filters change the table below.</p>';
   for (const id of ['contactTotals', 'dashboardContactTotals']) {
     const element = document.getElementById(id);
@@ -1055,6 +1053,71 @@ function loadContactForEditing(contact) {
   applyRoleBasedAccess();
 }
 
+const RESULTS_SORT_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+let resultsSort = [
+  { key: "position_status", direction: "asc" },
+  { key: "relationship_status", direction: "asc" },
+  { key: "date", direction: "desc" },
+  { key: "company", direction: "asc" }
+];
+
+function configureResultsSortHeaders(dialog, interview) {
+  const available = new Set(interview
+    ? ["position_status", "date", "company"]
+    : ["position_status", "relationship_status", "date", "company"]);
+  for (const button of dialog.querySelectorAll("[data-results-sort]")) {
+    const key = button.dataset.resultsSort;
+    const visible = available.has(key);
+    button.closest("th").hidden = !visible;
+    const rank = resultsSort.findIndex(item => item.key === key);
+    const direction = rank < 0 ? "" : resultsSort[rank].direction === "asc" ? "↑" : "↓";
+    button.textContent = button.dataset.sortLabel + (rank < 0 ? "" : ` ${rank + 1} ${direction}`);
+    button.setAttribute("aria-label", button.dataset.sortLabel + (rank < 0 ? "" : `, sort priority ${rank + 1}, ${resultsSort[rank].direction === "asc" ? "ascending" : "descending"}`));
+    button.setAttribute("aria-pressed", rank === 0 ? "true" : "false");
+  }
+  if (dialog.dataset.sortBound) return;
+  dialog.dataset.sortBound = "true";
+  dialog.addEventListener("click", event => {
+    const button = event.target.closest("[data-results-sort]");
+    if (!button) return;
+    const key = button.dataset.resultsSort;
+    const item = resultsSort.find(entry => entry.key === key);
+    if (event.shiftKey) {
+      if (item) item.direction = item.direction === "asc" ? "desc" : "asc";
+      else resultsSort.push({ key, direction: key === "date" ? "desc" : "asc" });
+    } else if (resultsSort[0]?.key === key) {
+      resultsSort[0].direction = resultsSort[0].direction === "asc" ? "desc" : "asc";
+    } else {
+      resultsSort = [{ key, direction: key === "date" ? "desc" : "asc" }, ...resultsSort.filter(entry => entry.key !== key)];
+    }
+    const stage = dialog.querySelector("h2").textContent.replace(/ results$/, "");
+    showHiringResults(stage);
+  });
+}
+
+function sortHiringResults(contacts, { interview, dateField }) {
+  const availableKeys = interview
+    ? ["position_status", "date", "company"]
+    : ["position_status", "relationship_status", "date", "company"];
+  const sortKeys = resultsSort.filter(item => availableKeys.includes(item.key));
+  for (const key of availableKeys) {
+    if (!sortKeys.some(item => item.key === key)) sortKeys.push({ key, direction: key === "date" ? "desc" : "asc" });
+  }
+  return [...contacts].sort((left, right) => {
+    for (const { key, direction } of sortKeys) {
+      const valueFor = contact => {
+        if (key === "date") return contact[dateField] ?? "";
+        if (key === "company") return contact.company ?? "";
+        if (key === "relationship_status") return contact.relationship_status ?? "";
+        return contact.position_status ?? "";
+      };
+      const result = RESULTS_SORT_COLLATOR.compare(String(valueFor(left)).trim(), String(valueFor(right)).trim());
+      if (result) return direction === "asc" ? result : -result;
+    }
+    return 0;
+  });
+}
+
 function showHiringResults(stage) {
   const dialog = document.getElementById("interviewResults");
   const body = dialog.querySelector("tbody");
@@ -1065,28 +1128,27 @@ function showHiringResults(stage) {
   const editable = APP_ENV === "production" && canWriteDatabase();
   dialog.querySelector("#interviewEditHeader").hidden = !editable;
   const interview = INTERVIEW_STAGES.includes(stage);
-  const cutoff = GHOSTED_CUTOFFS[stage];
+
   const dateField = interview ? "interview_date" : "date_contacted";
-  dialog.querySelector("#resultsDateHeader").textContent = interview ? "Interview Date" : "Date Contacted";
+  dialog.querySelector("#resultsDateHeader button").dataset.sortLabel = interview ? "Interview Date" : "Date Contacted";
   dialog.querySelector("#resultsRelationshipHeader").hidden = interview;
+  configureResultsSortHeaders(dialog, interview);
   const matches = stageResultsContacts(stage);
-  const rows = sortContacts(interview
-    ? matches.map(contact => ({ ...contact, date_contacted: contact.interview_date }))
-    : matches);
+  const rows = sortHiringResults(matches, { interview, dateField });
   if (!rows.length) message.textContent = "No contacts in this hiring stage.";
   for (const contact of rows) {
     const row = body.insertRow();
     const date = formatDate(contact[dateField]);
+    const positionCell = row.insertCell();
+
+    if (interview) {
+      renderInterviewPositionStatus(positionCell, contact, stage, dialog, message);
+    } else {
+      positionCell.textContent = contact.position_status ?? "";
+    }
+    if (!interview) row.insertCell().textContent = contact.relationship_status ?? "";
     row.insertCell().textContent = date;
     row.insertCell().textContent = contact.company ?? "";
-    if (!interview) row.insertCell().textContent = contact.relationship_status ?? "";
-    const cell = row.insertCell();
-    const ghostedDefault = !contact.position_status && cutoff && date >= cutoff;
-    if (interview) {
-      renderInterviewPositionStatus(cell, contact, stage, dialog, message);
-    } else {
-      cell.textContent = ghostedDefault ? "Ghosted" : contact.position_status ?? "";
-    }
     if (editable) {
       const edit = document.createElement("button");
       edit.type = "button";
@@ -1096,7 +1158,7 @@ function showHiringResults(stage) {
         dialog.close();
         showSection("contactFormSection");
         loadContactForEditing(contacts.find(record => record.id === contact.id));
-        if (ghostedDefault) form.elements.position_status.value = "Ghosted";
+
         hiringResultsReturnStage = stage;
         form.elements[interview ? "interview_date" : "position_status"].focus();
       });
@@ -1163,6 +1225,14 @@ async function loadContacts() {
   }
 
 contacts = await response.json();
+if(APP_ENV==='demo'){
+  for(const c of contacts){
+    const state=c.position_status==='Ghosted'?'Ghosted':c.position_status||'Unclassified';
+    c.follow_up_status={state,due:null,limit:null};
+    c.next_follow_up_date=null;
+  }
+}
+if(form&&!form.querySelector("#planSummary")&&(response.headers?.get?.("X-Follow-Up")==="enabled"||contacts.some(c=>c.follow_up_status)))arrange(form);
 selectedIds = new Set([...selectedIds].filter(id => contacts.some(contact => contact.id === id && contactDimensions(contact).reported === "Not Reported")));
 
 updateContactStatusTotals();
@@ -1527,6 +1597,7 @@ async function checkAuth() {
 
   const data = await response.json();
   APP_ENV = data.app_env || "production";
+  followUpEnabled=data.follow_up_enabled===true;
   return data.user;
 }
 
@@ -1573,7 +1644,7 @@ function wireEditButtons() {
         field.value =
           key === "date_contacted" || key === "next_follow_up_date"
             ? formatDate(contact[key])
-            : (contact[key] || "");
+            : (contact[key] ?? "");
       }
     });
 
@@ -1901,6 +1972,8 @@ void installDemoViewRefresh({
   }
 });
 
+
+
       const mainMenuBtn = document.getElementById("mainMenuBtn");
       if (mainMenuBtn) {
         mainMenuBtn.addEventListener("click", () => {
@@ -1962,6 +2035,10 @@ if (logoutBtn) {
     window.currentUser = user;
     console.log("currentUser:", window.currentUser);
     form = document.getElementById("contactForm");
+    if(followUpEnabled||APP_ENV==='demo'){
+      arrange(form);
+      applyRoleBasedAccess();
+    }
     const industryOptions = document.getElementById("industryOptions");
     if (industryOptions) {
       industryOptions.replaceChildren(...INDUSTRIES.map(value => {
@@ -2042,7 +2119,7 @@ function wireCompanyAutocomplete() {
     ).sort((a,b) => formatDate(b.date_contacted).localeCompare(formatDate(a.date_contacted)) ||
       Number(b.id) - Number(a.id));
     if (status) status.textContent = matches.length
-      ? matches.length + " matching contacts. Use Up/Down and Enter to select."
+      ? matches.length + (matches.length===1?" match.":" matches.")+" Select a contact to edit or view it."
       : "No matching contacts.";
     if (!matches.length) return;
     companySuggestions.innerHTML = '<div class="suggestion-heading" role="presentation"><span>Date</span><span>Company/Agency</span><span>Role</span></div>' +
@@ -2051,7 +2128,7 @@ function wireCompanyAutocomplete() {
           id="company-option-${index}" class="suggestion-item" data-contact-id="${escapeHtml(String(contact.id))}">
           <span>${escapeHtml(formatDate(contact.date_contacted) || "—")}</span>
           <span>${escapeHtml(contact.company || "")}</span>
-          <span>${escapeHtml(contact.role_level || "—")}</span>
+          <span>${escapeHtml(contact.role_title?.trim() || contact.role_level || "—")}</span>
         </button>`).join("");
     companySuggestions.style.display = "block";
     companyInput.setAttribute("aria-expanded", "true");
@@ -2062,6 +2139,16 @@ function wireCompanyAutocomplete() {
     hiringResultsReturnStage = null;
     loadContactForEditing(contact);
   };
+  form.addEventListener('input',event=>{
+    const title=form.elements.role_title;
+    if(!title)return;
+    if(event.target===title)title.dataset.inherited=title.value.trim()?'no':'yes';
+    if(event.target===form.elements.role_level&&title.dataset.inherited!=='no'){
+      title.dataset.inherited='yes';
+      title.value=event.target.value;
+    }
+  });
+  form.addEventListener('reset',()=>{if(form.elements.role_title)delete form.elements.role_title.dataset.inherited});
   companyInput.addEventListener("input", render);
   companyInput.addEventListener("focus", render);
   companyInput.addEventListener("keydown", event => {
@@ -2207,6 +2294,7 @@ activeUsersInterval = setInterval(
 
       const formData = new FormData(form);
       const contact = Object.fromEntries(formData.entries());
+      if(form.elements.role_title?.dataset.inherited==='yes')contact.role_title='';
       const validation = validateContact(contact);
 
       if (!validation.valid) {
