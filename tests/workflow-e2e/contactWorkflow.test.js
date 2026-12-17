@@ -16,8 +16,8 @@ test('owner creates independent workflow fields, edits stages and filters Hired 
  try{
   await page.locator('[data-target="contactFormSection"]').click();
   expect(await page.locator('#role_category option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean))).toEqual(['Consultant','Individual Contributor','Leadership']);
-  expect(await page.locator('#hiring_stage option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean))).toEqual(['Applied','Recruiter Interview','Submitted','HR Interview','Hiring Interview','Offer Letter']);
-  expect(await page.locator('#position_status option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean))).toEqual(['Accepted','Awaiting Decision','Closed','Ghosted','Hired','On-hold','Rejected']);
+  expect(await page.locator('#hiring_stage option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean))).toEqual(['Applied','Recruiter Interview','Submitted','HR Interview','1st Interview','2nd Interview','3rd Interview','Final Interview','Hiring Interview','Offer Letter']);
+  expect(await page.locator('#position_status option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean))).toEqual(['Accepted','Awaiting Decision','Closed','Ghosted','Hired','On-hold','Position Filled','Position Canceled','Withdrawn','Offer Received','Offer Declined','Offer Rescinded','Offer Accepted','Rejected']);
   await expect(page.getByLabel('Entered By')).toHaveValue('Bruce');
   await page.getByLabel('Entered By').selectOption('Gabe');
   const company='WF canonical '+Date.now();
@@ -105,4 +105,18 @@ test('guest can view canonical fields but cannot change or save them',async({pag
   await expect(page.locator('#'+field)).toHaveValue(value);await expect(page.locator('#'+field)).toBeDisabled();
  }
  await expect(page.locator('#contactForm button[type="submit"]')).toBeDisabled();
+});
+test('follow-up queue opens a contact and records a response without sending outreach',async({page})=>{
+ const contact={id:313,company:'Synthetic Health',recruiter_name:'Test',hiring_stage:'2nd Interview',position_status:'Awaiting Decision',entered_by:'Dot',workflow_version:2,follow_up_status:{state:'Due today',due:'2026-12-17'}};
+ await page.route('**/api/contacts',route=>route.fulfill({headers:{'X-Follow-Up':'enabled'},json:[contact]}));
+ await login(page);
+ await page.locator('[data-target="dashboardSection"]').click();
+ await page.locator('#followQueue button').click();
+ await expect(page.locator('#planSummary')).toContainText('Due today');
+ await expect(page.locator('#workflow_version')).toHaveValue('2');
+ await page.locator('#position_status').selectOption('Ghosted');
+ await page.locator('#last_response_date').fill('2026-12-17');
+ await expect(page.locator('#position_status')).toHaveValue('Awaiting Decision');
+ await page.getByRole('button',{name:'Expand all',exact:true}).click();
+ await expect(page.locator('#entered_by')).toHaveValue('Dot');
 });

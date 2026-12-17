@@ -1,3 +1,6 @@
+import {extraSelect,extras,validateExtras,plans,refresh} from './followUpStore.js';
+import {today} from './followUp.js';
+
 import { normalizeIndustryPatch } from "./contactIndustry.js";
 import { ageAwaitingContacts } from "./contactWorkflowAging.js";
 import { INTERVIEW_STAGES, POSITION_STATUSES, normalizeWorkflowPatch, compatibilityStatusForCreate, legacyWorkflowDefaults } from './contactWorkflow.js';
@@ -28,6 +31,7 @@ console.log("ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸ÃƒÂ¢Ã¢â€šÂ¬Ã‚�
 loadEnvironment(process.env, dotenv.config, path.resolve(__dirname, '..'));
 const environment = resolveEnvironment(process.env);
 const APP_ENV = environment.appEnv;
+const enhanced=process.env.FOLLOW_UP_ENABLED==='true' && !['demo','test'].includes(APP_ENV);
 const DB_NAME = environment.database;
 const COMMIT_SHA = environment.buildCommitSha;
 const IS_SANDBOX = APP_ENV === "demo";
@@ -132,7 +136,7 @@ app.get(/^\/src\/App\.js/, (req, res) => {
 
 app.get(/^\/src\/validateContact\.js/, (req, res) => {
   res.type("application/javascript");
-  res.sendFile(path.join(__dirname, "validateContact.js"));
+  res.sendFile("validateContact.js", {root:__dirname});
 });
 
 app.use(
@@ -531,7 +535,7 @@ try {
         website,
         notes,
         industry,
-        entered_by
+        entered_by ${enhanced?', '+extraSelect:''}
       FROM recruiter_tracker
       ORDER BY id DESC
     `);
@@ -541,7 +545,8 @@ try {
       ? rows.map(({ notes, ...contact }) => contact)
       : rows;
 
-    return res.json(visibleRows);
+    if(enhanced)res.set("X-Follow-Up","enabled");
+    return res.json(enhanced?await plans(pool,visibleRows):visibleRows);
   } catch (error) {
     console.error("GET /api/contacts failed:", error);
     return res.status(500).json({ error: "Failed to fetch contacts" });
@@ -861,6 +866,8 @@ app.post("/api/contacts", requireAuth, async (req, res) => {
   const industryPatch = normalizeIndustryPatch(req.body);
   if (!industryPatch.valid) return res.status(400).json({ error: industryPatch.error });
   req.body = { ...req.body, ...industryPatch.values };
+  const invalid=validateExtras(req.body);
+  if(invalid)return res.status(400).json({error:invalid});
   const workflow=normalizeWorkflowPatch(req.body);
   if(!workflow.valid)return res.status(400).json({error:workflow.errors.join(' ')});
   req.body={...req.body,...legacyWorkflowDefaults(req.body),...workflow.values};
@@ -942,8 +949,8 @@ app.post("/api/contacts", requireAuth, async (req, res) => {
         notes,
         stage_entered_at,
         interview_date,
-        entered_by
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, IF(? IS NULL, NULL, UTC_TIMESTAMP()), ?, ?)
+        entered_by ${enhanced?', '+Object.keys(extras(req,true)).join(','):''}
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, IF(? IS NULL, NULL, UTC_TIMESTAMP()), ?, ? ${enhanced?Object.keys(extras(req,true)).map(()=>", ?").join(""):""})
       `,
       [
         date_contacted || null,
@@ -968,7 +975,8 @@ app.post("/api/contacts", requireAuth, async (req, res) => {
         notes || null,
         hiring_stage || null,
         req.body.interview_date ?? null,
-        workflow.values.entered_by ?? null
+        workflow.values.entered_by ?? null,
+        ...(enhanced?Object.values(extras(req,true)):[])
       ]
     );
 
@@ -1065,6 +1073,8 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
   const industryPatch = normalizeIndustryPatch(req.body);
   if (!industryPatch.valid) return res.status(400).json({ error: industryPatch.error });
   req.body = { ...req.body, ...industryPatch.values };
+  const invalid=validateExtras(req.body);
+  if(invalid)return res.status(400).json({error:invalid});
   const workflow=normalizeWorkflowPatch(req.body);
   if(!workflow.valid)return res.status(400).json({error:workflow.errors.join(' ')});
   req.body={...req.body,...workflow.values};
@@ -1129,7 +1139,7 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
       finalReportedUnemployment = "Yes";
     }
 
-    await pool.query(
+    const [saved]= await pool.query(
       `
         UPDATE recruiter_tracker
         SET
@@ -1148,7 +1158,7 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
           status = CASE WHEN ? THEN ? ELSE status END,
           relationship_status = ?,
           reported_to_unemployment = CASE WHEN ? THEN ? ELSE reported_to_unemployment END,
-          follow_up_date = ?,
+          follow_up_date = CASE WHEN ? THEN ? ELSE follow_up_date END,
           phone = ?,
           email = ?,
           address = ?,
@@ -1156,7 +1166,9 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
           industry = CASE WHEN ? THEN ? ELSE industry END,
           notes = ?,
           entered_by = CASE WHEN ? THEN ? ELSE entered_by END
-        WHERE id = ?
+          ${enhanced?", "+Object.keys(extras(req)).map(k=>k+" = ?").join(", "):""}
+          ${enhanced&&req.body.log_follow_up==="yes"?", follow_up_count=follow_up_count+1,last_follow_up_date=?,expected_decision_date=NULL,follow_up_override=NULL":""}
+        WHERE id = ? ${enhanced&&req.body.workflow_version!=null?"AND workflow_version=?":""}
       `,
       [
         date_contacted || null,
@@ -1176,18 +1188,21 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
         relationship_status || null,
         Object.hasOwn(req.body,'reported_unemployment') || String(status||'').trim().toLowerCase()==='submitted',
         finalReportedUnemployment,
-        next_follow_up_date || null,
+        Object.hasOwn(req.body,"next_follow_up_date"), next_follow_up_date || null,
         phone || null,
         email || null,
         address || null,
         website || null,
         Object.hasOwn(req.body, "industry"), industry || null,
         notes || null,
-        Object.hasOwn(workflow.values, 'entered_by'), workflow.values.entered_by ?? null,
-        id
+        Object.hasOwn(workflow.values, 'entered_by')&&!enhanced, workflow.values.entered_by ?? null,
+        ...(enhanced?Object.values(extras(req)):[]),
+        ...(enhanced&&req.body.log_follow_up==='yes'?[today()]:[]),
+        id,...(enhanced&&req.body.workflow_version!=null?[req.body.workflow_version]:[])
       ]
     );
 
+    if(enhanced&&!saved.affectedRows)return res.status(409).json({error:"Contact changed. Reload before saving."});
     res.json({ message: "Contact updated successfully" });
   } catch (error) {
     console.error("PUT /api/contacts/:id failed:", error);
@@ -1249,8 +1264,8 @@ app.patch("/api/contacts/:id/interview-status", requireAdmin, async (req, res) =
         return res.sendStatus(204);
       }
     } else {
-      const [result] = await pool.query("UPDATE recruiter_tracker SET position_status = ? WHERE id = ? AND hiring_stage = ? AND position_status <=> ?",
-        [status, req.params.id, stage, previousStatus]);
+      const [result] = await pool.query("UPDATE recruiter_tracker SET position_status = ?"+(enhanced?",updated_by=?":"")+" WHERE id = ? AND hiring_stage = ? AND position_status <=> ?",
+        [status,...(enhanced?[extras(req).updated_by]:[]), req.params.id, stage, previousStatus]);
       if (result.affectedRows) return res.sendStatus(204);
     }
     return res.status(409).json({ error: "The contact changed. Reload and try again." });
@@ -2045,8 +2060,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const bindHost = APP_ENV === "dev" || APP_ENV === "test" ? "127.0.0.1" : "0.0.0.0";
   app.listen(PORT, bindHost, () => {
     console.log(`Server running on port ${PORT}`);
-    if (APP_ENV === "production" && process.env.CONTACT_GHOSTING_ENABLED === "true") {
-      const ageContacts = () => ageAwaitingContacts(pool)
+    if (APP_ENV === "production" && (enhanced||process.env.CONTACT_GHOSTING_ENABLED === "true")) {
+      const ageContacts = () => (enhanced?refresh(pool):ageAwaitingContacts(pool))
         .catch(error => console.error("Contact aging failed:", error.code));
       void ageContacts();
       setInterval(ageContacts, 60 * 60 * 1000).unref();

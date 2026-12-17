@@ -244,6 +244,7 @@
   <p>Last 7 Days: <span id="dashboardLast7Days">0</span></p>
   <p>Last 30 Days: <span id="dashboardLast30Days">0</span></p>
   <p>Follow-Ups Due: <span id="dashboardFollowUpsDue">0</span></p>
+  <div id="followQueue"></div>
 </div>
 
 <div class="dashboard-card">
@@ -318,6 +319,10 @@
 <option value="Recruiter Interview">Recruiter Interview</option>
 <option value="Submitted">Submitted</option>
 <option value="HR Interview">HR Interview</option>
+<option value="1st Interview">1st Interview</option>
+<option value="2nd Interview">2nd Interview</option>
+<option value="3rd Interview">3rd Interview</option>
+<option value="Final Interview">Final Interview</option>
 <option value="Hiring Interview">Hiring Interview</option>
 <option value="Offer Letter">Offer Letter</option></select>
           </div>
@@ -341,6 +346,13 @@
 <option value="Ghosted">Ghosted</option>
 <option value="Hired">Hired</option>
 <option value="On-hold">On-hold</option>
+<option value="Position Filled">Position Filled</option>
+<option value="Position Canceled">Position Canceled</option>
+<option value="Withdrawn">Withdrawn</option>
+<option value="Offer Received">Offer Received</option>
+<option value="Offer Declined">Offer Declined</option>
+<option value="Offer Rescinded">Offer Rescinded</option>
+<option value="Offer Accepted">Offer Accepted</option>
 <option value="Rejected">Rejected</option></select>
           </div>
 
@@ -384,7 +396,8 @@
             <select id="entered_by" name="entered_by">
               <option value="">Not recorded</option>
               <option value="Bruce" selected>Bruce</option>
-              <option value="Gabe">Gabe</option>
+              <option value="Dot">Dot</option>
+<option value="Gabe">Gabe</option>
             </select>
           </div>
         </div>
