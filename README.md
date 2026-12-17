@@ -7,6 +7,24 @@ automated tests, and dashboards for application activity and GitHub Actions runs
 Reporting features support recordkeeping; they do not establish compliance with
 any particular agency's requirements.
 
+## Professional network
+
+Open **Featured Recruiters** to find recruiting contacts or **Talent Network**
+to keep track of potential future collaborators. Directory entries are separate
+from applications, so adding someone leaves dashboard counts and weekly reports unchanged.
+
+[Explore the read-only DEMO](https://democareerops-platform.com/) · [Manage profiles](docs/network.md) · [Release notes](CHANGELOG.md)
+
+| Capability | PROD administrator | DEMO guest |
+| --- | --- | --- |
+| Name, organization, position and LinkedIn profile | All entries | Published entries only |
+| Email, phone, specialties, relationship, source, reminders and notes | Private access | Unavailable |
+| Add, edit, publish, archive and restore | Available | Unavailable |
+
+New and restored profiles start private. The server filters both the records
+and the fields before sending them to DEMO.
+
+
 ## Current implementation
 
 The source includes contact entry and editing, saved-contact search and detail
