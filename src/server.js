@@ -7,6 +7,7 @@ import { INTERVIEW_STAGES, POSITION_STATUSES, normalizeWorkflowPatch, compatibil
 import { latestQualityGates, createQualityGateLoader } from './qualityGates.js';
 import { snapshotConfig, createReadOnlySnapshotPool, createSnapshotSource, fetchSnapshot, createGuestSnapshots, snapshotBusinessRead } from './demoSnapshot.js';
 import { loadEnvironment, resolveEnvironment, createDatabaseRuntime } from "./environment.js";
+import {mountNetwork} from "../network.js";
 import { requireAdmin } from "./adminAccess.js";
 import { createSessionTrendHandler } from "./sessionTrend.js";
 import { Octokit } from "@octokit/rest";
@@ -236,6 +237,8 @@ function rejectDemoWrite(res, action = "This action") {
 
   return true;
 }
+mountNetwork(app,{pool,production:APP_ENV==="production" && !DEMO_MODE,demo:IS_SANDBOX,config:entrySnapshotConfig,requireAuth});
+
 function requireAuth(req, res, next) {
   console.log("requireAuth session user:", req.session.user);
 
