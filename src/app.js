@@ -1,3 +1,4 @@
+import {arrange,describe,queue} from './followUpView.js';
 import { INDUSTRIES, summarizeIndustries } from "./contactIndustry.js";
 import { STAGES, POSITIONS, contactDimensions, summarizeContacts, filterContacts, sortContacts, badgeTone } from './contactStatusView.js';
 import { contactStatusBucket, INTERVIEW_STAGES, POSITION_STATUSES } from './contactWorkflow.js';
@@ -658,11 +659,11 @@ function updateDashboard() {
   ).length;
 
   const offers = contacts.filter(c =>
-  String(c.status || "").trim().toLowerCase() === "offer"
+  c.position_status==="Offer Received" || (!c.position_status && String(c.status || "").trim().toLowerCase() === "offer")
 ).length;
 
   const accepted = contacts.filter(c =>
-    String(c.status || "").trim().toLowerCase() === "accepted"
+    ["Accepted","Offer Accepted"].includes(c.position_status) || (!c.position_status && String(c.status || "").trim().toLowerCase() === "accepted")
     ).length;
 
   const offerRate = interviewing > 0
@@ -683,7 +684,7 @@ function updateDashboard() {
   const notReported = total - reported;
 
   const stages = summarizeContacts(contacts).stage;
-  const interviewCount = stages["Recruiter Interview"] + stages["HR Interview"] + stages["Hiring Interview"];
+  const interviewCount = INTERVIEW_STAGES.reduce((n,k)=>n+(stages[k]||0),0);
   const interviewRate = total > 0
     ? ((interviewCount / total) * 100).toFixed(1)
     : "0.0";
@@ -843,7 +844,9 @@ const last30Days = contacts.filter(c => {
   return days !== null && days <= 30;
 }).length;
 
+queue(contacts,c=>{showSection("contactFormSection");loadContactForEditing(c)});
 const followUpsDue = contacts.filter(c => {
+  if(c.follow_up_status)return ['Due today','Overdue','Escalated'].includes(c.follow_up_status.state);
   if (!c.next_follow_up_date) return false;
 
   const dueDate = new Date(c.next_follow_up_date);
@@ -973,6 +976,7 @@ function normalizeStatus(status) {
 function getContactStatusBucket(contact) { return contactStatusBucket(contact); }
 
 function showWorkflowContext(contact) {
+  if(form?.querySelector("#planSummary"))describe(form,contact);
   if (!form?.elements) return;
   for (const field of ['role_category','hiring_stage','position_status','entered_by']) {
     if (form.elements[field]) form.elements[field].value = contact[field] ?? "";
@@ -986,24 +990,12 @@ function showWorkflowContext(contact) {
   }
 }
 
-const GHOSTED_CUTOFFS = Object.freeze({
-  Applied: "2026-08-31",
-  Submitted: "2026-09-30"
-});
-
-function stageResultsContacts(stage) {
-  if (Object.hasOwn(GHOSTED_CUTOFFS, stage)) {
-    return contacts.filter(contact => normalizeStatus(contact.status) === normalizeStatus(stage));
-  }
-  return filterContacts(contacts, { stage });
-}
+function stageResultsContacts(stage){return filterContacts(contacts,{stage})}
 
 function updateWorkflowTotals() {
   const summary = summarizeContacts(contacts);
-  for (const stage of Object.keys(GHOSTED_CUTOFFS)) {
-    summary.stage[stage] = stageResultsContacts(stage).length;
-  }
-  const group = (title, entries) => '<section><h3>' + title + '</h3><dl>' + Object.entries(entries).filter(([label]) => label !== 'Unclassified').map(([label, count]) => '<div><dt>' + (title === 'Hiring stage' && (INTERVIEW_STAGES.includes(label) || Object.hasOwn(GHOSTED_CUTOFFS, label) || label === "Offer Letter") ? '<button type="button" data-interview-stage="' + escapeHtml(label) + '">' + escapeHtml(label) + '</button>' : escapeHtml(label)) + '</dt><dd>' + count + '</dd></div>').join('') + '</dl></section>';
+
+  const group = (title, entries) => '<section><h3>' + title + '</h3><dl>' + Object.entries(entries).filter(([label]) => label !== 'Unclassified').map(([label, count]) => '<div><dt>' + (title === 'Hiring stage' && (INTERVIEW_STAGES.includes(label) || ['Applied','Submitted'].includes(label) || label === "Offer Letter") ? '<button type="button" data-interview-stage="' + escapeHtml(label) + '">' + escapeHtml(label) + '</button>' : escapeHtml(label)) + '</dt><dd>' + count + '</dd></div>').join('') + '</dl></section>';
   const html = '<p><strong>All records: ' + summary.total + '</strong></p><div class="contact-totals-grid">' + group('Hiring stage', summary.stage) + group('Position status', summary.position) + group('Reporting', summary.reported) + '</div><p class="summary-note">All records includes contacts without a hiring stage or position status. Filters change the table below.</p>';
   for (const id of ['contactTotals', 'dashboardContactTotals']) {
     const element = document.getElementById(id);
@@ -1081,7 +1073,7 @@ function configureResultsSortHeaders(dialog, interview) {
   });
 }
 
-function sortHiringResults(contacts, { interview, cutoff, dateField }) {
+function sortHiringResults(contacts, { interview, dateField }) {
   const availableKeys = interview
     ? ["position_status", "date", "company"]
     : ["position_status", "relationship_status", "date", "company"];
@@ -1095,10 +1087,7 @@ function sortHiringResults(contacts, { interview, cutoff, dateField }) {
         if (key === "date") return contact[dateField] ?? "";
         if (key === "company") return contact.company ?? "";
         if (key === "relationship_status") return contact.relationship_status ?? "";
-        const formattedDate = formatDate(contact[dateField]);
-        return !contact.position_status && cutoff && formattedDate >= cutoff
-          ? "Ghosted"
-          : contact.position_status ?? "";
+        return contact.position_status ?? "";
       };
       const result = RESULTS_SORT_COLLATOR.compare(String(valueFor(left)).trim(), String(valueFor(right)).trim());
       if (result) return direction === "asc" ? result : -result;
@@ -1117,23 +1106,23 @@ function showHiringResults(stage) {
   const editable = APP_ENV === "production" && canWriteDatabase();
   dialog.querySelector("#interviewEditHeader").hidden = !editable;
   const interview = INTERVIEW_STAGES.includes(stage);
-  const cutoff = GHOSTED_CUTOFFS[stage];
+
   const dateField = interview ? "interview_date" : "date_contacted";
   dialog.querySelector("#resultsDateHeader button").dataset.sortLabel = interview ? "Interview Date" : "Date Contacted";
   dialog.querySelector("#resultsRelationshipHeader").hidden = interview;
   configureResultsSortHeaders(dialog, interview);
   const matches = stageResultsContacts(stage);
-  const rows = sortHiringResults(matches, { interview, cutoff, dateField });
+  const rows = sortHiringResults(matches, { interview, dateField });
   if (!rows.length) message.textContent = "No contacts in this hiring stage.";
   for (const contact of rows) {
     const row = body.insertRow();
     const date = formatDate(contact[dateField]);
     const positionCell = row.insertCell();
-    const ghostedDefault = !contact.position_status && cutoff && date >= cutoff;
+
     if (interview) {
       renderInterviewPositionStatus(positionCell, contact, stage, dialog, message);
     } else {
-      positionCell.textContent = ghostedDefault ? "Ghosted" : contact.position_status ?? "";
+      positionCell.textContent = contact.position_status ?? "";
     }
     if (!interview) row.insertCell().textContent = contact.relationship_status ?? "";
     row.insertCell().textContent = date;
@@ -1147,7 +1136,7 @@ function showHiringResults(stage) {
         dialog.close();
         showSection("contactFormSection");
         loadContactForEditing(contacts.find(record => record.id === contact.id));
-        if (ghostedDefault) form.elements.position_status.value = "Ghosted";
+
         hiringResultsReturnStage = stage;
         form.elements[interview ? "interview_date" : "position_status"].focus();
       });
@@ -1214,6 +1203,7 @@ async function loadContacts() {
   }
 
 contacts = await response.json();
+if(form&&!form.querySelector("#planSummary")&&response.headers?.get?.("X-Follow-Up")==="enabled")arrange(form);
 selectedIds = new Set([...selectedIds].filter(id => contacts.some(contact => contact.id === id && contactDimensions(contact).reported === "Not Reported")));
 
 updateContactStatusTotals();
@@ -1624,7 +1614,7 @@ function wireEditButtons() {
         field.value =
           key === "date_contacted" || key === "next_follow_up_date"
             ? formatDate(contact[key])
-            : (contact[key] || "");
+            : (contact[key] ?? "");
       }
     });
 
