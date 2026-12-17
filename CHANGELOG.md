@@ -16,4 +16,4 @@ See the [directory guide](docs/network.md) and the merged changes for [PROD](htt
 - The dashboard shows the last recorded hiring stage in workflow order, including closed opportunities. Select a stage to review the matching records.
 - Follow-up priorities and date checks help identify records to review before outreach. Personal follow-up details stay private in DEMO.
 
-See the [follow-up guide](docs/follow-up.md) and [dashboard changes](https://github.com/MIBoy54/careerops-platform/pull/122).
+See the [follow-up guide](https://github.com/MIBoy54/careerops-platform/blob/main/docs/follow-up.md) and [dashboard changes](https://github.com/MIBoy54/careerops-platform/pull/122).
