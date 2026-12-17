@@ -19,7 +19,7 @@ Offsets start at day zero and exclude Saturday and Sunday. Holidays are counted.
 |---|---:|---:|---:|
 | Applied | 5 | 10 | 20 |
 | Submitted | 3 | 7 | 15 |
-| Recruiter, HR, first or legacy hiring interview | 3 | 5 | 10 |
+| Recruiter, HR or first interview | 3 | 5 | 10 |
 | Second interview | 2 | 5 | 10 |
 | Third or final interview | 2 | 4 | 7 |
 | On-hold | 10 | 20 | 30 |
