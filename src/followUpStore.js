@@ -1,8 +1,8 @@
 import {schedule,today} from './followUp.js';
 const dates=['expected_decision_date','follow_up_override','last_verified_date','last_response_date'];
 const editable=[...dates,'application_source','industry_source','strategic_fit_score','next_action','role_title','requisition_id'];
-export const extraSelect = [...editable,'updated_by','last_follow_up_date','follow_up_count','ghosted_date','hold_date','workflow_version','stage_entered_at'].map(k=>
- dates.includes(k)||k.endsWith('_date') ? "DATE_FORMAT("+k+", '%Y-%m-%d') AS "+k:k).join(',');
+export const extraSelect = [...editable,'updated_by','last_follow_up_date','follow_up_count','ghosted_date','hold_date','workflow_version','stage_entered_at','legacy_contact_anchor'].map(k=>
+ dates.includes(k)||k.endsWith('_date')||k==='legacy_contact_anchor' ? "DATE_FORMAT("+k+", '%Y-%m-%d') AS "+k:k).join(',');
 export function validateExtras(body){
  for(const k of editable){
    if(!Object.hasOwn(body,k)) continue;

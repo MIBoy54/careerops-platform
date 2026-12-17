@@ -1,10 +1,11 @@
-import {arrange,describe,queue} from './followUpView.js';
+import {arrange,describe,queue} from './followUpView.js?v=2';
 import { INDUSTRIES, summarizeIndustries } from "./contactIndustry.js";
 import { STAGES, POSITIONS, contactDimensions, summarizeContacts, filterContacts, sortContacts, badgeTone } from './contactStatusView.js';
 import { contactStatusBucket, INTERVIEW_STAGES, POSITION_STATUSES } from './contactWorkflow.js';
 import { createSessionTrendLoader } from "./sessionTrendChart.js";
 console.log("app.js loaded");
 let APP_ENV = "production";
+let followUpEnabled=false;
 
 import { validateContact } from "./validateContact.js";
 
@@ -1203,7 +1204,7 @@ async function loadContacts() {
   }
 
 contacts = await response.json();
-if(form&&!form.querySelector("#planSummary")&&response.headers?.get?.("X-Follow-Up")==="enabled")arrange(form);
+if(form&&!form.querySelector("#planSummary")&&(response.headers?.get?.("X-Follow-Up")==="enabled"||contacts.some(c=>c.follow_up_status)))arrange(form);
 selectedIds = new Set([...selectedIds].filter(id => contacts.some(contact => contact.id === id && contactDimensions(contact).reported === "Not Reported")));
 
 updateContactStatusTotals();
@@ -1568,6 +1569,7 @@ async function checkAuth() {
 
   const data = await response.json();
   APP_ENV = data.app_env || "production";
+  followUpEnabled=data.follow_up_enabled===true;
   return data.user;
 }
 
@@ -1992,6 +1994,7 @@ if (logoutBtn) {
     window.currentUser = user;
     console.log("currentUser:", window.currentUser);
     form = document.getElementById("contactForm");
+    if(followUpEnabled)arrange(form);
     const industryOptions = document.getElementById("industryOptions");
     if (industryOptions) {
       industryOptions.replaceChildren(...INDUSTRIES.map(value => {

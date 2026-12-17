@@ -40,3 +40,9 @@ it('guards automated writes against concurrent edits',async()=>{
  expect(await refresh(pool)).toBe(0);
  expect(calls[2][1].slice(1)).toEqual([1,7,'Awaiting Decision']);
 });
+it('only uses approved legacy anchors on Applied records without a stage date',()=>{
+ const c={stage_day:null,legacy_contact_anchor:base};
+ expect(plan(c,20).state).toBe('Ghosted');
+ expect(plan({...c,hiring_stage:'Submitted'},20).state).toBe('Needs review');
+ expect(plan({...c,stage_day:shift(base,19)},20).state).toBe('Current');
+});

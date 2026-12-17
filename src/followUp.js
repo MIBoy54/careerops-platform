@@ -18,7 +18,8 @@ export function schedule(c,rules,now=today()){
   const offer=status==='Offer Received'||stage==='Offer Letter';
   const rule=rules.find(r=>r.stage===(hold?'On-hold':stage));
   if(hold&&!c.hold_date&&!c.expected_decision_date&&!c.follow_up_override)return result("Needs review");
-  const base=[c.stage_day,c.last_response_date,hold?c.hold_date:null,
+  const fallback=stage==='Applied'&&!hold&&!c.stage_day?c.legacy_contact_anchor:null;
+  const base=[c.stage_day,fallback,c.last_response_date,hold?c.hold_date:null,
     !hold&&stage?.includes('Interview')?c.interview_date:null].filter(Boolean).sort().pop();
   const override=c.follow_up_override||c.expected_decision_date;
   if(!offer && (!rule||(!base&&!override)||(!hold&&status!=='Awaiting Decision')))

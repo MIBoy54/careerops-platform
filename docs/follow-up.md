@@ -36,3 +36,9 @@ The contact API calculates follow_up_status on read and exposes the computed nex
 Review follow_up_rules after 30 days. Compare reply rates and interview conversion before changing first_days, second_days or ghost_days. Changes apply to existing contacts at the next read or worker run. Preview the affected population first.
 
 Run npm test and npx playwright test --config tests/workflow.playwright.config.js --workers=1. Use LF line endings for the baseline SQL fixture.
+
+## Legacy review and form availability
+
+Apply migration 005 after 004 before deploying this version. Only an explicitly reviewed Applied record may use legacy_contact_anchor when its stage date is absent. This is a copy of Date Contacted, not a verified stage timestamp. A later reply or confirmed stage takes precedence. No global date fallback applies. Conflicting outcomes, warm relationships, undated holds and signs of later contact need manual review.
+
+The signed-in session enables the enhanced form before contacts load. Follow-up date is calculated on save. Manual follow-up date changes that schedule. Refresh an already open tab after deployment.
