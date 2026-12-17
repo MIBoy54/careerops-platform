@@ -977,6 +977,11 @@ function normalizeStatus(status) {
 function getContactStatusBucket(contact) { return contactStatusBucket(contact); }
 
 function showWorkflowContext(contact) {
+  const title=form?.elements?.role_title;
+  if(title){
+    title.dataset.inherited=contact.role_title?.trim()?'no':'yes';
+    title.value=title.dataset.inherited==='yes'?contact.role_level??'':contact.role_title;
+  }
   if(form?.querySelector("#planSummary"))describe(form,contact);
   if (!form?.elements) return;
   for (const field of ['role_category','hiring_stage','position_status','entered_by']) {
@@ -2075,7 +2080,7 @@ function wireCompanyAutocomplete() {
     ).sort((a,b) => formatDate(b.date_contacted).localeCompare(formatDate(a.date_contacted)) ||
       Number(b.id) - Number(a.id));
     if (status) status.textContent = matches.length
-      ? matches.length + " matching contacts. Use Up/Down and Enter to select."
+      ? matches.length + (matches.length===1?" match.":" matches.")+" Select a contact to edit or view it."
       : "No matching contacts.";
     if (!matches.length) return;
     companySuggestions.innerHTML = '<div class="suggestion-heading" role="presentation"><span>Date</span><span>Company/Agency</span><span>Role</span></div>' +
@@ -2084,7 +2089,7 @@ function wireCompanyAutocomplete() {
           id="company-option-${index}" class="suggestion-item" data-contact-id="${escapeHtml(String(contact.id))}">
           <span>${escapeHtml(formatDate(contact.date_contacted) || "—")}</span>
           <span>${escapeHtml(contact.company || "")}</span>
-          <span>${escapeHtml(contact.role_level || "—")}</span>
+          <span>${escapeHtml(contact.role_title?.trim() || contact.role_level || "—")}</span>
         </button>`).join("");
     companySuggestions.style.display = "block";
     companyInput.setAttribute("aria-expanded", "true");
@@ -2095,6 +2100,16 @@ function wireCompanyAutocomplete() {
     hiringResultsReturnStage = null;
     loadContactForEditing(contact);
   };
+  form.addEventListener('input',event=>{
+    const title=form.elements.role_title;
+    if(!title)return;
+    if(event.target===title)title.dataset.inherited=title.value.trim()?'no':'yes';
+    if(event.target===form.elements.role_level&&title.dataset.inherited!=='no'){
+      title.dataset.inherited='yes';
+      title.value=event.target.value;
+    }
+  });
+  form.addEventListener('reset',()=>{if(form.elements.role_title)delete form.elements.role_title.dataset.inherited});
   companyInput.addEventListener("input", render);
   companyInput.addEventListener("focus", render);
   companyInput.addEventListener("keydown", event => {
@@ -2240,6 +2255,7 @@ activeUsersInterval = setInterval(
 
       const formData = new FormData(form);
       const contact = Object.fromEntries(formData.entries());
+      if(form.elements.role_title?.dataset.inherited==='yes')contact.role_title='';
       const validation = validateContact(contact);
 
       if (!validation.valid) {

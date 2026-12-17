@@ -107,7 +107,7 @@ test('guest can view canonical fields but cannot change or save them',async({pag
  await expect(page.locator('#contactForm button[type="submit"]')).toBeDisabled();
 });
 test('follow-up queue opens a contact and records a response without sending outreach',async({page})=>{
- const contact={id:313,company:'Synthetic Health',recruiter_name:'Test',hiring_stage:'2nd Interview',position_status:'Awaiting Decision',entered_by:'Dot',workflow_version:2,follow_up_status:{state:'Due today',due:'2026-12-17'}};
+ const contact={id:313,company:'Synthetic Health',role_level:'Quality Lead',recruiter_name:'Test',hiring_stage:'2nd Interview',position_status:'Awaiting Decision',entered_by:'Dot',workflow_version:2,follow_up_status:{state:'Due today',due:'2026-12-17'}};
  await page.route('**/api/auth/me',async route=>{
  const response=await route.fetch();
  await route.fulfill({response,json:{...await response.json(),follow_up_enabled:true}});
@@ -117,6 +117,12 @@ test('follow-up queue opens a contact and records a response without sending out
  await page.locator('[data-target="dashboardSection"]').click();
  await page.locator('#followQueue button').click();
  await expect(page.locator('#planSummary')).toContainText('Due today');
+ await expect(page.locator('#role_title')).toHaveValue('Quality Lead');
+ await page.locator('#role_level').fill('QA Manager');
+ await expect(page.locator('#role_title')).toHaveValue('QA Manager');
+ await page.locator('#role_title').fill('Director of QA');
+ await page.locator('#role_level').fill('Director');
+ await expect(page.locator('#role_title')).toHaveValue('Director of QA');
  await expect(page.locator('#computedDue')).toHaveValue('2026-12-17');
  await expect(page.locator('.focus-fields')).toHaveCount(1);
  await expect(page.locator('#workflow_version')).toHaveValue('2');
