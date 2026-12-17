@@ -1151,3 +1151,32 @@ h2 {
 .autocomplete:has(#companySearchStatus:not(:empty)) #companyHint {display:none}
 #companySearchStatus:empty {display:none}
 #companySuggestions {top:calc(100% + 4px)}
+
+#dashboardSection .dashHead,#careerDash .dashTabs {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+#dashboardSection .dashHead h1{font-size:28px;margin:0 0 4px}
+#dashboardSection .dashHead{color:#11283e;margin-bottom:18px}
+#dashboardSection .dashHead small,#dashUpdated{font-size:13px;color:#496075}
+#careerDash .dashTabs{justify-content:flex-start;border-bottom:1px solid #dbe3e6;margin-bottom:18px}
+#careerDash .dashTabs button{background:none;color:#43596c;border-radius:0;border-bottom:3px solid transparent;font-weight:600;font-size:15px;padding:12px 16px}
+#careerDash .dashTabs button[aria-pressed=true]{color:#186632;border-color:#22723a;background:#e6f3e9}
+#careerDash .dashMetrics,#careerDash .dashPanels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px;margin-bottom:18px}
+#careerDash .dashPanels{grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr))}
+#careerDash .dashMetric,#careerDash article,#careerDash .contact-summary-card,#careerDash #followQueue:not(:empty){background:white;color:#11283e;border:1px solid #dae4e6;box-shadow:0 2px 6px #0f253808;border-radius:13px;padding:20px;text-align:left;min-width:0}
+#careerDash .dashMetric{display:grid;gap:5px;font-size:14px;color:#455e72}
+#careerDash .dashMetric strong{font-size:30px;color:#10263d}
+#careerDash article h2{font-size:18px;margin:0 0 8px}
+#careerDash article p{font-size:14px;color:#506176;margin:0 0 14px}
+#careerDash .dashBar{display:grid;grid-template-columns:1fr auto;gap:7px;background:white;color:#193149;width:100%;padding:11px 4px;font-size:14px;text-align:left}
+#careerDash .dashBar>div{grid-column:1/-1;background:#edf1f4;height:6px;border-radius:5px;overflow:hidden}
+#careerDash .dashBar>div div{height:100%;background:#27814c;border-radius:5px}
+#careerDash .dashBar:nth-of-type(2)>div div{background:#477ba3}
+#careerDash .dashBar:nth-of-type(3)>div div{background:#bf8138}
+#careerDash .dashMetric:hover,#careerDash .dashBar:hover,#dashRecords .dashRecord:hover{background:#edf7f1}
+#careerDash .contact-summary-card[hidden],#dashboardSection .contact-summary-card[hidden]{display:none}
+#dashboardSection summary{cursor:pointer;padding:10px 0;font-weight:600;color:#1d5936}
+#dashboardSection .dashArchive{margin-top:20px}
+#dashRecords{width:min(700px,90vw);max-height:75vh;border:0;border-radius:15px;padding:22px;color:#10263d}
+#dashRecords::backdrop{background:#10263d66}
+#dashRecords .dashClose{float:right}
+#dashRecords .dashRecord{display:block;width:100%;text-align:left;background:white;color:#193149;border-bottom:1px solid #dae4e6;overflow-wrap:anywhere}
+@media(max-width:600px){#careerDash .dashMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}#careerDash .dashMetric{padding:12px}#careerDash .dashTabs button{padding:9px}}
