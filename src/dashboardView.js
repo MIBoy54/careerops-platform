@@ -1,4 +1,4 @@
-import {INTERVIEW_STAGES} from './contactWorkflow.js';
+import {INTERVIEW_STAGES,stageLabel} from './contactWorkflow.js';
 import {queue} from './followUpView.js';
 
 const date=c=>String(c.date_contacted||'').slice(0,10);
@@ -24,12 +24,12 @@ function groups(rows,fn){
  }
  return [...map].sort((a,b)=>b[1].length-a[1].length);
 }
-export function dashboard(rows,{demo,edit,reported}){
+export function dashboard(rows,{demo,edit,reported,showStage}){
  const root=document.getElementById('careerDash');
  if(!root)return;
 
  const section=root.closest('#dashboardSection');
- const standard=section.querySelector('.contact-summary-card');
+
  const grid=section.querySelector('.dashboard-grid');
  if(!root.dataset.built){
   root.dataset.built='yes';
@@ -57,7 +57,7 @@ export function dashboard(rows,{demo,edit,reported}){
   dialog.append(button('Close',()=>dialog.close(),'dashClose'),heading);
   if(!list.length)dialog.append(element('p','No matching records.'));
   for(const c of list){
-   const b=button([c.company||'Unknown company',c.role_title||c.role_level,stage(c),c.position_status,date(c)].filter(Boolean).join(' · '),()=>{dialog.close();edit(c)},'dashRecord');
+   const b=button([c.company||'Unknown company',c.role_title||c.role_level,stageLabel(stage(c)),c.position_status,date(c)].filter(Boolean).join(' · '),()=>{dialog.close();edit(c)},'dashRecord');
    dialog.append(b);
   }
   dialog.showModal();dialog.scrollTop=0;
@@ -66,7 +66,7 @@ export function dashboard(rows,{demo,edit,reported}){
   const view=root.dataset.view;
   const current=view==='Today';
   const list=rows;
-  section.append(queueBox,standard);
+  section.append(queueBox);
   root.replaceChildren();
   const nav=element('nav',null,'dashTabs');nav.setAttribute('aria-label','Dashboard views');
   for(const label of views){
@@ -86,8 +86,8 @@ export function dashboard(rows,{demo,edit,reported}){
    const p=element('article');p.append(element('h2',title));
    if(caption)p.append(element('p',caption));panels.append(p);return p;
   }
-  function bar(p,label,set,total,detail){
-   const b=button('',()=>drill(label,set),'dashBar');
+  function bar(p,label,set,total,detail,onClick){
+   const b=button('',onClick||(()=>drill(label,set)),'dashBar');
    b.append(element('span',label),element('b',number(set.length)));
    if(detail)b.append(element('small',detail));
    const rail=element('div'),fill=element('div');fill.style.width=(total?100*set.length/total:0)+'%';rail.append(fill);b.append(rail);p.append(b);
@@ -97,7 +97,7 @@ export function dashboard(rows,{demo,edit,reported}){
    for(const [name,set] of groups(list,fn))bar(p,name,set,list.length);
    if(!list.length)p.append(element('p','No records.'));
   }
-  standard.hidden=view!=='Pipeline';
+
   if(current){
    const due=list.filter(c=>['Escalated','Overdue','Due today'].includes(state(c)));
    metric('Due or overdue',due);
@@ -117,17 +117,17 @@ export function dashboard(rows,{demo,edit,reported}){
     const stages=panel('Last recorded stage','Includes closed opportunities.');
     const ordered=new Map([
       'Applied','Submitted','Recruiter Interview','HR Interview',
-      '1st Interview','2nd Interview','3rd Interview','Hiring Interview','Offer Letter'
+      '1st Interview','2nd Interview','3rd Interview','Final Interview','Offer Letter'
     ].map(label=>[label,[]]));
     for(const contact of list){
       // The display label differs from the stored final-round value.
-      const label=stage(contact)==='Final Interview'?'Hiring Interview':stage(contact);
+      const label=stage(contact);
       if(!ordered.has(label))ordered.set(label,[]);
       ordered.get(label).push(contact);
     }
-    for(const [label,records] of ordered)bar(stages,label,records,list.length);
+    for(const [label,records] of ordered)bar(stages,stageLabel(label),records,list.length,null,label==='Unclassified'?null:()=>showStage(label));
     breakdown('Position status',c=>c.position_status);
-    root.append(standard);
+
     if(demo){queue(list,edit);root.append(queueBox)}
     if(demo)root.append(element('p','Protected snapshot · Personal follow-up details are private.'));
    }else{

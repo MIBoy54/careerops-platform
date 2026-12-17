@@ -24,7 +24,8 @@ test('totals, filters, badges, keyboard sorting and selections agree',async({pag
  await page.getByTestId('saved-contacts-nav').click();
  await expect(page.locator('#contactVisibleCount')).toHaveText('Showing 4 of 4 records');
  await expect(page.locator('#contactsTable tbody tr')).toHaveCount(4);
- expect(await page.locator('#contactTotals').innerHTML()).toBe(await page.locator('#dashboardContactTotals').innerHTML());
+ await expect(page.locator('#dashboardContactTotals')).toHaveCount(0);
+ await expect(page.locator('#contactTotals')).toContainText('All records:');
  await expect(page.locator('#contactTotals')).toContainText('All records: 4');
  await expect(page.locator('#contactsTable .tone-amber')).toHaveCount(2);
  await expect(page.locator('#contactsTable .tone-green')).toHaveCount(2);
