@@ -5,7 +5,7 @@ Role remains free text in `role_level`. The three independent, nullable fields a
 | UI field | API / SQL field | Values |
 | --- | --- | --- |
 | Role Type | `role_category` | Consultant, Individual Contributor, Leadership |
-| Hiring Workflow | `hiring_stage` | Applied, Recruiter Interview, Submitted, HR Interview, Hiring Interview |
+| Hiring Workflow | `hiring_stage` | Applied, Recruiter Interview, Submitted, HR Interview, 1st Interview, 2nd Interview, 3rd Interview, Final Interview, Offer Letter |
 | Position Status | `position_status` | Awaiting Decision, On-hold, Rejected, Closed, Hired |
 
 Relationship Status remains separate. New forms default to Applied and Awaiting
