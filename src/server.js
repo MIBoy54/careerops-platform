@@ -138,7 +138,7 @@ app.get(/^\/src\/App\.js/, (req, res) => {
 
 app.get(/^\/src\/validateContact\.js/, (req, res) => {
   res.type("application/javascript");
-  res.sendFile(path.join(__dirname, "validateContact.js"));
+  res.sendFile("validateContact.js", {root:__dirname});
 });
 
 app.use(

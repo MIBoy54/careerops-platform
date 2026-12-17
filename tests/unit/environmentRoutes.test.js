@@ -934,11 +934,11 @@ it('derives only explicit legacy facts when an older client creates a new contac
   const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));
   try{
    const base='http://127.0.0.1:'+server.address().port;
-   for(const path of ['/src/App.css?v=13','/src/app.js?v=13','/src/contactStatusView.js','/src/validateContact.js','/login.html','/index.html']){
+   for(const path of ['/src/App.css?v=demo15','/src/app.js?v=demo15','/src/contactStatusView.js','/src/validateContact.js','/login.html','/index.html']){
     const response=await fetch(base+path);
     expect(response.status,path).toBe(200);expect(response.headers.get('cache-control'),path).toBe('no-store');
     if(path==='/index.html'){
-     const html=await response.text();expect(html).toContain('/src/App.css?v=13');expect(html).toContain('/src/app.js?v=13');
+     const html=await response.text();expect(html).toContain('/src/App.css?v=demo15');expect(html).toContain('/src/app.js?v=demo15');
     }
    }
   }finally{await new Promise(resolve=>server.close(resolve));}
