@@ -1,3 +1,4 @@
+import {stageLabel} from './contactWorkflow.js';
 export function arrange(form){
  if(form.querySelector('#planSummary'))return;
  form.classList.add('workflow-editor');
@@ -121,7 +122,7 @@ export function queue(rows,edit){
   s.textContent=state+' ('+matches.length+')';d.append(s);d.open=rank(matches[0])<3;
   for(const c of matches){
    const button=document.createElement('button');button.type='button';
-   button.textContent=[c.follow_up_status.due,c.company,c.hiring_stage,c.next_action].filter(Boolean).join(' · ');
+   button.textContent=[c.follow_up_status.due,c.company,stageLabel(c.hiring_stage),c.next_action].filter(Boolean).join(' · ');
    button.onclick=()=>edit(c);d.append(button);
   }
   panel.append(d);
@@ -141,7 +142,7 @@ export function queue(rows,edit){
   table.replaceChildren();
   const groups=new Map();
   for(const row of rows){
-   const label=row[select.value]?.trim()||'Not recorded';
+   const label=(select.value==='hiring_stage'?stageLabel(row.hiring_stage):row[select.value])?.trim()||'Not recorded';
    const counts=groups.get(label)||[0,0];
    counts[1]++;
    if(row.follow_up_status?.state==='Ghosted')counts[0]++;

@@ -78,3 +78,5 @@ export function contactWorkflowLabel(contact){
   return [contact.hiring_stage,contact.position_status].filter(Boolean).join(' · ')||
     contact.status||'Unclassified';
 }
+
+export const stageLabel = value => value === 'Final Interview' ? 'Hiring Interview' : value;
