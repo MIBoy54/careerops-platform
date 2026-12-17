@@ -11,6 +11,8 @@ test('latest quality gates label failures and refresh a pending environment',asy
   }))});
  });
  await page.goto('/');
+ await expect(page.locator('#careerDash')).toBeVisible();
+ await page.locator('[data-target="telemetrySection"]').click();
  await expect(page.locator('.quality-card')).toHaveCount(4);
  await expect(page.locator('h3').filter({hasText:'Latest Quality Gates'})).toBeVisible();
  const qa=page.locator('.quality-card').filter({hasText:'QA Quality Gate'});

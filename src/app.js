@@ -1,4 +1,5 @@
-import {arrange,describe,queue} from './followUpView.js?v=2';
+import {dashboard} from './dashboardView.js';
+import {arrange,describe} from './followUpView.js?v=2';
 import { INDUSTRIES, summarizeIndustries } from "./contactIndustry.js";
 import { STAGES, POSITIONS, contactDimensions, summarizeContacts, filterContacts, sortContacts, badgeTone } from './contactStatusView.js';
 import { contactStatusBucket, INTERVIEW_STAGES, POSITION_STATUSES } from './contactWorkflow.js';
@@ -636,6 +637,7 @@ async function loadDemoSnapshotStatus() {
 
     const { snapshot } = await response.json();
     if (!snapshot?.capturedAt) return;
+    document.getElementById("dashUpdated").textContent="Last updated · "+new Date(snapshot.capturedAt).toLocaleString("en-US",{timeZoneName:"short"});
 
     timeEl.textContent = new Date(snapshot.capturedAt).toLocaleString(undefined, {
       timeZoneName: "short"
@@ -845,7 +847,7 @@ const last30Days = contacts.filter(c => {
   return days !== null && days <= 30;
 }).length;
 
-queue(contacts,c=>{showSection("contactFormSection");loadContactForEditing(c)});
+dashboard(contacts,{demo:APP_ENV==='demo',edit:c=>{showSection("contactFormSection");loadContactForEditing(c)},reported:c=>contactDimensions(c).reported==='Reported'});
 const followUpsDue = contacts.filter(c => {
   if(c.follow_up_status)return ['Due today','Overdue','Escalated'].includes(c.follow_up_status.state);
   if (!c.next_follow_up_date) return false;
@@ -1936,7 +1938,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   applyRoleBasedAccess();
 
-showSection("telemetrySection");
+showSection("dashboardSection");
 
       const mainMenuBtn = document.getElementById("mainMenuBtn");
       if (mainMenuBtn) {

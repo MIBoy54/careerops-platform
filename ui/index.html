@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CareerOps Platform</title>
-  <link rel="stylesheet" href="/src/App.css?v=13" />
+  <link rel="stylesheet" href="/src/App.css?v=dashboard16" />
 </head>
 
 <body>
@@ -39,7 +39,7 @@
       </header>
 
 <script>console.log("MAIN HTML SCRIPT LOADED");</script>
-<script type="module" src="/src/app.js?v=14"></script>
+<script type="module" src="/src/app.js?v=dashboard16"></script>
 
 <section id="telemetrySection" class="careerops-section">
   <div class="page">
@@ -132,7 +132,10 @@
 
 <section id="dashboardSection" class="careerops-section">
   <p class="page-kicker">CareerOps Platform</p>
-  <h1>Dashboard <i>created on 10 Feb 2026</i></h1>
+  <div class="dashHead"><div><h1>Dashboard</h1><small>Search started · <time datetime="2026-02-10">10 Feb 2026</time></small></div>
+    <span id="dashUpdated" role="status">Loading dashboard…</span></div>
+  <div id="careerDash"></div>
+  <dialog id="dashRecords" aria-labelledby="dashRecordTitle"></dialog>
 
   <div class="dashboard-kpi-row">
   <div class="dashboard-kpi">
