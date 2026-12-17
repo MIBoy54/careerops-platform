@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CareerOps Platform</title>
   <link rel="stylesheet" href="/src/App.css?v=dashboard16" />
+  <link rel="stylesheet" href="/network.css">
 </head>
 
 <body>
@@ -26,6 +27,8 @@
 </button>
         <button type="button" data-target="detailViewerSection">Detail Viewer</button>
         <button type="button" data-target="weeklyReportHistorySection">Weekly Report History</button>
+        <button type="button" data-target="recruiterDirectory">Featured Recruiters</button>
+        <button type="button" data-target="talentDirectory">Talent Network</button>
         <button type="button" id="documentationBtn">Documentation</button>
       </nav>
 
@@ -43,7 +46,7 @@
       </header>
 
 <script>console.log("MAIN HTML SCRIPT LOADED");</script>
-<script type="module" src="/src/app.js?v=dashboard16"></script>
+<script type="module" src="/src/app.js?v=directory1"></script>
 
 <section id="telemetrySection" class="careerops-section">
   <div class="page">
@@ -134,6 +137,8 @@
       </div>
 </section>
 
+<section id="recruiterDirectory" class="careerops-section" data-network="recruiters"><h2>Featured Recruiters</h2><div class="network-body"></div></section>
+<section id="talentDirectory" class="careerops-section" data-network="talent"><h2>Talent Network</h2><div class="network-body"></div></section>
 <section id="dashboardSection" class="careerops-section">
   <p class="page-kicker">CareerOps Platform</p>
   <div class="dashHead"><div><h1>Dashboard</h1><small>Search started · <time datetime="2026-02-10">10 Feb 2026</time></small></div>
