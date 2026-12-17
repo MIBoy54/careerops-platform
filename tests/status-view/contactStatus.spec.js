@@ -30,7 +30,8 @@ test('totals, filters, badges, keyboard sorting and selections agree',async({pag
  expect(await page.locator('#contactTotals .contact-totals-grid').evaluate(el=>getComputedStyle(el).display)).toBe('grid');
  expect(await page.locator('#contactsTable .tone-amber').first().evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(254, 243, 199)');
  expect(await page.locator('[data-sort="company"]').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
- expect(await page.locator('#contactTotals').innerHTML()).toBe(await page.locator('#dashboardContactTotals').innerHTML());
+ await expect(page.locator('#dashboardContactTotals')).toHaveCount(0);
+ await expect(page.locator('#contactTotals')).toContainText('All records:');
  await expect(page.locator('#contactTotals')).toContainText('All records: 4');
  await expect(page.locator('#contactsTable .tone-amber')).toHaveCount(2);
  await expect(page.locator('#contactsTable .tone-green')).toHaveCount(2);

@@ -1,4 +1,5 @@
 import { installDemoViewRefresh } from './demoViewRefresh.js';
+import {stageLabel} from './contactWorkflow.js';
 import {dashboard} from './dashboardView.js';
 import {arrange,describe} from './followUpView.js?v=2';
 import { INDUSTRIES, summarizeIndustries } from "./contactIndustry.js";
@@ -863,7 +864,7 @@ const last30Days = contacts.filter(c => {
   return days !== null && days <= 30;
 }).length;
 
-dashboard(contacts,{demo:APP_ENV==='demo',edit:c=>{showSection("contactFormSection");loadContactForEditing(c)},reported:c=>contactDimensions(c).reported==='Reported'});
+dashboard(contacts,{showStage:showHiringResults,demo:APP_ENV==='demo',edit:c=>{showSection("contactFormSection");loadContactForEditing(c)},reported:c=>contactDimensions(c).reported==='Reported'});
 const followUpsDue = contacts.filter(c => {
   if(c.follow_up_status)return ['Due today','Overdue','Escalated'].includes(c.follow_up_status.state);
   if (!c.next_follow_up_date) return false;
@@ -934,7 +935,7 @@ function renderSelectedContacts(selected) {
         <p><strong>Recruiter Name:</strong> ${escapeHtml(contact.recruiter_name || "")}</p>
         <p><strong>Company:</strong> ${escapeHtml(contact.company || "")}</p>
         <p><strong>Role Type:</strong> ${escapeHtml(contact.role_category || "Unclassified")}</p>
-        <p><strong>Hiring Workflow:</strong> ${escapeHtml(contact.hiring_stage || "Unclassified")}</p>
+        <p><strong>Hiring Workflow:</strong> ${escapeHtml(stageLabel(contact.hiring_stage) || "Unclassified")}</p>
         <p><strong>Position Status:</strong> ${escapeHtml(contact.position_status || "Unclassified")}</p>
         <p><strong>Previous Status:</strong> ${escapeHtml(contact.status || "")}</p>
         <p><strong>Reported to Unemployment:</strong> ${escapeHtml(contact.reported_unemployment || "No")}</p>
@@ -1019,11 +1020,10 @@ function stageResultsContacts(stage){return filterContacts(contacts,{stage})}
 function updateWorkflowTotals() {
   const summary = summarizeContacts(contacts);
 
-  const group = (title, entries) => '<section><h3>' + title + '</h3><dl>' + Object.entries(entries).filter(([label]) => label !== 'Unclassified').map(([label, count]) => '<div><dt>' + (title === 'Hiring stage' && (INTERVIEW_STAGES.includes(label) || ['Applied','Submitted'].includes(label) || label === "Offer Letter") ? '<button type="button" data-interview-stage="' + escapeHtml(label) + '">' + escapeHtml(label) + '</button>' : escapeHtml(label)) + '</dt><dd>' + count + '</dd></div>').join('') + '</dl></section>';
+  const group = (title, entries) => '<section><h3>' + title + '</h3><dl>' + Object.entries(entries).filter(([label]) => label !== 'Unclassified').map(([label, count]) => '<div><dt>' + (title === 'Hiring stage' && (INTERVIEW_STAGES.includes(label) || ['Applied','Submitted'].includes(label) || label === "Offer Letter") ? '<button type="button" data-interview-stage="' + escapeHtml(label) + '">' + escapeHtml(stageLabel(label)) + '</button>' : escapeHtml(label)) + '</dt><dd>' + count + '</dd></div>').join('') + '</dl></section>';
   const html = '<p><strong>All records: ' + summary.total + '</strong></p><div class="contact-totals-grid">' + group('Hiring stage', summary.stage) + group('Position status', summary.position) + group('Reporting', summary.reported) + '</div><p class="summary-note">All records includes contacts without a hiring stage or position status. Filters change the table below.</p>';
-  for (const id of ['contactTotals', 'dashboardContactTotals']) {
-    const element = document.getElementById(id);
-    if (!element) continue;
+  const element = document.getElementById('contactTotals');
+  if(element){
     element.innerHTML = html;
     for (const button of element.querySelectorAll('[data-interview-stage]')) {
       button.addEventListener('click', () => showHiringResults(button.dataset.interviewStage));
@@ -1123,7 +1123,7 @@ function sortHiringResults(contacts, { interview, dateField }) {
 function showHiringResults(stage) {
   const dialog = document.getElementById("interviewResults");
   const body = dialog.querySelector("tbody");
-  dialog.querySelector("h2").textContent = stage + " results";
+  dialog.querySelector("h2").textContent = stageLabel(stage) + " results";
   const message = dialog.querySelector("[role=status]");
   message.textContent = "";
   body.replaceChildren();
@@ -1150,7 +1150,15 @@ function showHiringResults(stage) {
     }
     if (!interview) row.insertCell().textContent = contact.relationship_status ?? "";
     row.insertCell().textContent = date;
-    row.insertCell().textContent = contact.company ?? "";
+    const companyCell=row.insertCell();
+    if(editable) companyCell.textContent=contact.company??"";
+    else {
+      const view=document.createElement("button");
+      view.type="button";
+      view.textContent=contact.company||"View contact";
+      view.onclick=()=>{dialog.close();showSection("contactFormSection");loadContactForEditing(contact)};
+      companyCell.append(view);
+    }
     if (editable) {
       const edit = document.createElement("button");
       edit.type = "button";
@@ -1441,7 +1449,7 @@ async function loadWeeklyReportDetail(reportId) {
             <p><strong>Email:</strong> ${escapeHtml(contact.email || "")}</p>
             <p><strong>Phone:</strong> ${escapeHtml(contact.phone || "")}</p>
             <p><strong>Role Type:</strong> ${escapeHtml(contact.role_category || "Unclassified")}</p>
-        <p><strong>Hiring Workflow:</strong> ${escapeHtml(contact.hiring_stage || "Unclassified")}</p>
+        <p><strong>Hiring Workflow:</strong> ${escapeHtml(stageLabel(contact.hiring_stage) || "Unclassified")}</p>
         <p><strong>Position Status:</strong> ${escapeHtml(contact.position_status || "Unclassified")}</p>
         <p><strong>Previous Status:</strong> ${escapeHtml(contact.status || "")}</p>
             <p><strong>Relationship Status:</strong> ${escapeHtml(contact.relationship_status || "")}</p>
@@ -1742,7 +1750,7 @@ function renderTable() {
       </td>
       <td>${formatDate(c.date_contacted)}</td>
       <td>${escapeHtml(c.company || "")}</td>
-      <td>${badge(dimensions.stage)}</td>
+      <td>${badge(stageLabel(dimensions.stage))}</td>
       <td>${badge(dimensions.position)}${legacy}</td>
       <td>${badge(dimensions.reported)}</td>
       <td>
@@ -2187,7 +2195,7 @@ wireCompanyAutocomplete();
     ]) {
       const filter = document.getElementById(id);
       if (!filter) continue;
-      filter.innerHTML = '<option value="all">All</option>' + choices.map(value => '<option>' + escapeHtml(value) + '</option>').join('');
+      filter.innerHTML = '<option value="all">All</option>' + choices.map(value => '<option value="' + escapeHtml(value) + '">' + escapeHtml(key==='stage'?stageLabel(value):value) + '</option>').join('');
       filter.value = contactFilters[key];
       filter.addEventListener('change', () => { contactFilters[key] = filter.value; renderTable(); });
     }

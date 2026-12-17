@@ -1080,7 +1080,6 @@ h2 {
 .workflow-legacy:empty {display:none;}
 
 /* Independent distributions and accessible status indicators. */
-.contact-summary-card { grid-column: 1 / -1; }
 .contact-totals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; }
 .contact-totals-grid h3 { margin: 0 0 12px; }
 .contact-totals-grid dl { margin: 0; }
@@ -1166,7 +1165,7 @@ h2 {
 #careerDash .dashTabs button[aria-pressed=true]{color:#186632;border-color:#22723a;background:#e6f3e9}
 #careerDash .dashMetrics,#careerDash .dashPanels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px;margin-bottom:18px}
 #careerDash .dashPanels{grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr))}
-#careerDash .dashMetric,#careerDash article,#careerDash .contact-summary-card,#careerDash #followQueue:not(:empty){background:white;color:#11283e;border:1px solid #dae4e6;box-shadow:0 2px 6px #0f253808;border-radius:13px;padding:20px;text-align:left;min-width:0}
+#careerDash .dashMetric,#careerDash article,#careerDash #followQueue:not(:empty){background:white;color:#11283e;border:1px solid #dae4e6;box-shadow:0 2px 6px #0f253808;border-radius:13px;padding:20px;text-align:left;min-width:0}
 #careerDash .dashMetric{display:grid;gap:5px;font-size:14px;color:#455e72}
 #careerDash .dashMetric strong{font-size:30px;color:#10263d}
 #careerDash article h2{font-size:18px;margin:0 0 8px}
@@ -1177,7 +1176,6 @@ h2 {
 #careerDash .dashBar:nth-of-type(2)>div div{background:#477ba3}
 #careerDash .dashBar:nth-of-type(3)>div div{background:#bf8138}
 #careerDash .dashMetric:hover,#careerDash .dashBar:hover,#dashRecords .dashRecord:hover{background:#edf7f1}
-#careerDash .contact-summary-card[hidden],#dashboardSection .contact-summary-card[hidden]{display:none}
 #dashboardSection summary{cursor:pointer;padding:10px 0;font-weight:600;color:#1d5936}
 #dashboardSection .dashArchive{margin-top:20px}
 #dashRecords{width:min(700px,90vw);max-height:75vh;border:0;border-radius:15px;padding:22px;color:#10263d}
