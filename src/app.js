@@ -1,4 +1,5 @@
 import {stageLabel} from './contactWorkflow.js';
+import {directory} from "./networkView.js";
 import {dashboard} from './dashboardView.js';
 import {arrange,describe} from './followUpView.js?v=2';
 import { INDUSTRIES, summarizeIndustries } from "./contactIndustry.js";
@@ -134,7 +135,9 @@ const sectionOrder = [
   "contactFormSection",
   "savedContactsSection",
   "detailViewerSection",
-  "weeklyReportHistorySection"
+  "weeklyReportHistorySection",
+  "recruiterDirectory",
+  "talentDirectory"
 ];
 
 function escapeHtml(value) {
@@ -1781,6 +1784,7 @@ function showSection(sectionId) {
 
   if (target) {
     target.classList.add("active-section");
+    if(target.dataset.network) directory(target);
     currentSectionIndex = sectionOrder.indexOf(sectionId);
 
     const activeSection = document.querySelector(
@@ -1825,7 +1829,7 @@ function updateNavButtons() {
   backBtn.style.display = currentSectionIndex === 0 ? "none" : "inline-block";
   mainMenuBtn.style.display = currentSectionIndex === 0 ? "none" : "inline-block";
 
-  if (sectionOrder[currentSectionIndex] === "weeklyReportHistorySection") {
+  if (currentSectionIndex === sectionOrder.length - 1) {
     nextBtn.style.display = "none";
   } else if (currentSectionIndex === 0) {
     nextBtn.style.display = "none";
