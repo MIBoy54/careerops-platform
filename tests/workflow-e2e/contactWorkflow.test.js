@@ -117,6 +117,17 @@ test('follow-up queue opens a contact and records a response without sending out
  await page.route('**/api/contacts',route=>route.fulfill({json:[contact]}));
  await login(page);
  await page.locator('[data-target="dashboardSection"]').click();
+ await expect(page.locator('#dashboardSection time[datetime="2026-02-10"]')).toHaveText('10 Feb 2026');
+ await expect(page.locator('#dashUpdated')).toContainText('Last updated');
+ await page.locator('#careerDash .dashMetric').first().click();
+ await expect(page.locator('#dashRecords')).toContainText('Synthetic Health');
+ await page.locator('#dashRecords .dashClose').click();
+ await page.locator('.dashTabs').getByText('Reporting').click();
+ await expect(page.locator('#careerDash')).toContainText('Reported share');
+ await page.locator('.dashTabs').getByText('Pipeline').click();
+ await expect(page.locator('#dashboardContactTotals')).toBeVisible();
+ await page.locator('.dashTabs').getByText('Today').click();
+ await page.locator('#followQueue summary').first().click();
  await page.locator('#followQueue button').click();
  await expect(page.locator('#planSummary')).toContainText('Due today');
  await expect(page.locator('#role_title')).toHaveValue('Quality Lead');
