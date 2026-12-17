@@ -1146,3 +1146,8 @@ h2 {
 #followQueue summary{cursor:pointer;padding:6px 0}
 #followQueue button{display:block;max-width:100%;overflow-wrap:anywhere;text-align:left;margin-bottom:5px}
 @media(max-width:850px){#contactForm.workflow-editor .grid {grid-template-columns:1fr}}
+
+#companyHint {display:block;margin-top:5px;font-size:.82rem;color:#475569}
+.autocomplete:has(#companySearchStatus:not(:empty)) #companyHint {display:none}
+#companySearchStatus:empty {display:none}
+#companySuggestions {top:calc(100% + 4px)}
