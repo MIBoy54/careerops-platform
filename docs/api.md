@@ -50,6 +50,10 @@ Registration and the guarded synthetic DEV CLI are separate paths.
 
 ## Contacts and reporting
 
+For contact creates and updates, send the exact `hiring_stage` value `AI / Automated Screening` or `Technical Assessment`. These stages use the regular contact routes. Leave `interview_date` for human interviews. A stage change alone does not submit a weekly report.
+
+See the [workflow guide](contact-workflow.md) for the full order. The display label **Hiring Interview** maps to the stored value `Final Interview`. The [workflow constants](../src/contactWorkflow.js) define valid stages, interview metrics and position statuses.
+
 | Method | Route | Access / behavior |
 | --- | --- | --- |
 | GET | `/api/contacts` | Session; contact collection |

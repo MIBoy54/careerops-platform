@@ -19,9 +19,11 @@ Offsets start at day zero and exclude Saturday and Sunday. Holidays are counted.
 |---|---:|---:|---:|
 | Applied | 5 | 10 | 20 |
 | Submitted | 3 | 7 | 15 |
+| AI / Automated Screening | 3 | 7 | 15 |
+| Technical Assessment | 3 | 7 | 15 |
 | Recruiter, HR or first interview | 3 | 5 | 10 |
 | Second interview | 2 | 5 | 10 |
-| Third or final interview | 2 | 4 | 7 |
+| Third or Hiring Interview | 2 | 4 | 7 |
 | On-hold | 10 | 20 | 30 |
 | Offer received | Same day | Set deadline manually | Never |
 
@@ -29,7 +31,20 @@ Fit of 90 or more brings outreach forward one weekday. A score below 70 requires
 
 ## Operations
 
-Apply migrations 003 and 004 once, in order, after the existing workflow and date migrations. Inspect existing columns first. Both migrations are already applied on production. MySQL DDL commits independently. Verify ten rules and three triggers before enabling FOLLOW_UP_ENABLED=true on the application service. Keep demo sync off unless the destination schema matches. Unset the flag and set CONTACT_GHOSTING_ENABLED=false to stop both aging jobs. Retain the tables and history when reverting code.
+Apply migrations 003 and 004 once, in order, after the existing workflow and date migrations. Inspect existing columns first. Both migrations are already applied on production. MySQL DDL commits independently. Two independent migrations share the 005 prefix. Check each by full filename after 004.
+
+- [005_legacy_contact_anchor.sql](../migrations/005_legacy_contact_anchor.sql) adds the legacy date column. Inspect the schema first and skip this step if the column already exists.
+- [005_screening_stages.sql](../migrations/005_screening_stages.sql) inserts the two stage rules and preserves existing thresholds. It does not reclassify contacts.
+
+Verify the twelve baseline rules and three triggers before enabling `FOLLOW_UP_ENABLED=true`. Check the two new rows against the defaults above or any approved overrides.
+
+```sql
+SELECT stage, first_days, second_days, ghost_days
+FROM follow_up_rules
+WHERE stage IN ('AI / Automated Screening', 'Technical Assessment');
+```
+
+Keep demo sync off unless the destination schema matches. Unset the flag and set CONTACT_GHOSTING_ENABLED=false to stop both aging jobs. Retain the tables and history when reverting code.
 
 The contact API calculates follow_up_status on read and exposes the computed next_follow_up_date. The production worker checks on startup and hourly. A version comparison skips concurrent edits. History starts at migration and tracks stage and status changes, not every field edit. Deleting a contact cascades to its history. Existing undated Ghosted rows retain an unknown date. No historical timestamps are invented.
 
@@ -39,6 +54,6 @@ Run npm test and npx playwright test --config tests/workflow.playwright.config.j
 
 ## Legacy review and form availability
 
-Apply migration 005 after 004 before deploying this version. Only an explicitly reviewed Applied record may use legacy_contact_anchor when its stage date is absent. This is a copy of Date Contacted, not a verified stage timestamp. A later reply or confirmed stage takes precedence. No global date fallback applies. Conflicting outcomes, warm relationships, undated holds and signs of later contact need manual review.
+Only an explicitly reviewed Applied record may use legacy_contact_anchor when its stage date is absent. This is a copy of Date Contacted, not a verified stage timestamp. A later reply or confirmed stage takes precedence. No global date fallback applies. Conflicting outcomes, warm relationships, undated holds and signs of later contact need manual review.
 
 The signed-in session enables the enhanced form before contacts load. Follow-up date is calculated on save. Manual follow-up date changes that schedule. Refresh an already open tab after deployment.

@@ -6,7 +6,7 @@ Role remains free text in `role_level`. The three independent, nullable fields a
 | --- | --- | --- |
 | Role Type | `role_category` | Consultant, Individual Contributor, Leadership |
 | Hiring Workflow | `hiring_stage` | Applied, Submitted, AI / Automated Screening, Recruiter Interview, HR Interview, Technical Assessment, 1st Interview, 2nd Interview, 3rd Interview, Hiring Interview, Offer Letter |
-| Position Status | `position_status` | Awaiting Decision, On-hold, Rejected, Closed, Hired |
+| Position Status | `position_status` | Accepted, Awaiting Decision, Closed, Ghosted, Hired, On-hold, Rejected, Position Filled, Position Canceled, Withdrawn, Offer Received, Offer Declined, Offer Rescinded, Offer Accepted |
 
 Relationship Status remains separate. New forms default to Applied and Awaiting
 Decision. Loading an existing record replaces these defaults with its stored
@@ -14,9 +14,18 @@ values, including blanks. Previous category and status remain visible for review
 
 ## Screening and assessment
 
-Use **AI / Automated Screening** for an explicit automated questionnaire or recorded screening invitation. Use **Technical Assessment** for a skills exercise, test or take-home assignment. Record invited versus completed in the notes and track the next action. Use a human interview stage only for an actual interview process. Neither new stage contributes to interview counts. Stages can be skipped. Hiring Interview retains the stored value Final Interview.
+| Event | Hiring stage | What to record |
+| --- | --- | --- |
+| Automated questionnaire or recorded voice screening invitation | AI / Automated Screening | Invitation date and deadline, if provided |
+| Take-home exercise, coding test or skills assessment | Technical Assessment | Assignment and due date |
+| Completed screening or exercise, awaiting feedback | Keep the corresponding stage | Completion date and next action |
+| Confirmed conversation with a recruiter | Recruiter Interview | Scheduled interview date |
 
-In PROD with follow-up enabled, both use the Submitted defaults of 3 and 7 business days for follow-ups and 15 for Ghosted. Existing fit, date overrides and hold rules still apply. Run migrations/005_screening_stages.sql after 004 in PROD. DEMO displays the protected snapshot without changing records.
+Update the existing opportunity. Keep position status independent and leave the interview date blank for a screening or assessment. Use Notes to distinguish an invitation from completion. The deadline for completing an exercise is independent of the follow-up schedule.
+
+The dashboard counts each record at its last recorded stage, including closed opportunities. Stages can be skipped. These counts do not measure conversion between stages. The human interview count excludes both new stages. Hiring Interview retains the stored value `Final Interview`.
+
+In PROD with follow-up enabled, both use the Submitted defaults of 3 and 7 business days for follow-ups and 15 for Ghosted. Existing fit, date overrides and hold rules still apply. See the [PROD follow-up guide](follow-up.md#operations) for migration filenames and verification. DEMO displays the protected snapshot without changing records.
 
 ## API compatibility and reporting
 
