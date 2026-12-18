@@ -1,5 +1,9 @@
 # CareerOps release notes
 
+## 2026-12-18 - Employer feedback
+
+Added daily feedback drilldowns, private production tracking and fictional DEMO examples. See [operating guide](docs/employer-feedback.md).
+
 ## 2026-12-18
 
 ### Screening and assessment
