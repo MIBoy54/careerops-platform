@@ -7,13 +7,21 @@ automated tests, and dashboards for application activity and GitHub Actions runs
 Reporting features support recordkeeping; they do not establish compliance with
 any particular agency's requirements.
 
+## Hiring workflow
+
+CareerOps tracks 11 hiring stages. In **Employer Contact Form**, choose **AI / Automated Screening** for an automated or recorded prescreen, or **Technical Assessment** for a skills exercise. Record whether the invitation is pending or the task is complete in Notes.
+
+Select a stage under **Last recorded stage** on the dashboard to review matching records. Both stages appear in Contact Status filters and exports. Neither increases the human interview count. DEMO shows a read-only snapshot.
+
+[Hiring stages and examples](docs/contact-workflow.md#screening-and-assessment) · [PROD follow-up timing](docs/follow-up.md) · [Release notes](CHANGELOG.md)
+
 ## Professional network
 
 Open **Featured Recruiters** to find recruiting contacts or **Talent Network**
 to keep track of potential future collaborators. Directory entries are separate
 from applications, so adding someone leaves dashboard counts and weekly reports unchanged.
 
-[Explore the read-only DEMO](https://democareerops-platform.com/) · [Manage profiles](docs/network.md) · [Release notes](CHANGELOG.md)
+[Explore the read-only DEMO](https://democareerops-platform.com/) · [Manage profiles](docs/network.md)
 
 | Capability | PROD administrator | DEMO guest |
 | --- | --- | --- |
