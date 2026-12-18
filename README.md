@@ -1,5 +1,7 @@
 # CareerOps Platform
 
+[Employer feedback and reconciliation](docs/employer-feedback.md)
+
 CareerOps is a web application for organizing recruiter and employer contacts,
 tracking job-search activity, and preparing weekly unemployment reporting records.
 It also provides a quality engineering showcase through validation logic,
