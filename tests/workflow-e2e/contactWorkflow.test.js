@@ -16,7 +16,7 @@ test('owner creates independent workflow fields, edits stages and filters Hired 
  try{
   await page.locator('[data-target="contactFormSection"]').click();
   expect(await page.locator('#role_category option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean))).toEqual(['Consultant','Individual Contributor','Leadership']);
-  expect(await page.locator('#hiring_stage option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean))).toEqual(['Applied','Recruiter Interview','Submitted','HR Interview','1st Interview','2nd Interview','3rd Interview','Final Interview','Offer Letter']);
+  expect(await page.locator('#hiring_stage option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean))).toEqual(["Applied","Submitted","AI / Automated Screening","Recruiter Interview","HR Interview","Technical Assessment","1st Interview","2nd Interview","3rd Interview","Final Interview","Offer Letter"]);
   expect(await page.locator('#position_status option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean))).toEqual(['Accepted','Awaiting Decision','Closed','Ghosted','Hired','On-hold','Position Filled','Position Canceled','Withdrawn','Offer Received','Offer Declined','Offer Rescinded','Offer Accepted','Rejected']);
   await expect(page.getByLabel('Entered By')).toHaveValue('Bruce');
   await page.getByLabel('Entered By').selectOption('Gabe');
@@ -27,6 +27,10 @@ test('owner creates independent workflow fields, edits stages and filters Hired 
   await page.locator('#role_category').selectOption('Individual Contributor');
   await expect(page.locator('#interview_date')).toBeHidden();
   await page.locator('#date_contacted').fill('2026-11-01');
+  for(const stage of ['AI / Automated Screening','Technical Assessment']){
+    await page.locator('#hiring_stage').selectOption(stage);
+    await expect(page.locator('#interview_date')).toBeHidden();
+  }
   await page.locator('#hiring_stage').selectOption('Recruiter Interview');
   await expect(page.locator('#interview_date')).toBeVisible();
   await page.locator('#position_status').selectOption('Awaiting Decision');
@@ -127,8 +131,13 @@ test('follow-up queue opens a contact and records a response without sending out
  await page.locator('.dashTabs').getByText('Pipeline').click();
  await expect(page.locator('#dashboardSection')).not.toContainText('All Contact Records');
  const chart=page.locator('#careerDash article').filter({hasText:'Last recorded stage'});
- await expect(chart.locator('.dashBar span')).toHaveText(["Applied","Submitted","Recruiter Interview","HR Interview","1st Interview","2nd Interview","3rd Interview","Hiring Interview","Offer Letter"]);
- await expect(chart.locator('.dashBar b')).toHaveText(['0','0','0','0','0','1','0','0','0']);
+ await expect(chart.locator('.dashBar span')).toHaveText(["Applied","Submitted","AI / Automated Screening","Recruiter Interview","HR Interview","Technical Assessment","1st Interview","2nd Interview","3rd Interview","Hiring Interview","Offer Letter"]);
+ await expect(chart.locator('.dashBar b')).toHaveText(["0","0","0","0","0","0","0","1","0","0","0"]);
+ for(const stage of ['AI / Automated Screening','Technical Assessment']){
+   await chart.locator('.dashBar').filter({hasText:stage}).click();
+   await expect(page.locator('#interviewResultsTitle')).toHaveText(stage+' results');
+   await page.locator('#interviewResults form button').click();
+ }
  await chart.locator('.dashBar').filter({hasText:'2nd Interview'}).click();
  await expect(page.locator('#interviewResults')).toContainText('Synthetic Health');
  await page.locator('#resultsCompanyHeader button').click();

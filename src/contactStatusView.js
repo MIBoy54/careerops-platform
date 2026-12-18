@@ -53,5 +53,5 @@ export function sortContacts(contacts, field = 'date_contacted', direction = 'de
   });
 }
 export function badgeTone(value) {
-  return ({ Applied: 'blue', Submitted: 'teal', 'Recruiter Interview': 'purple', 'HR Interview': 'purple', '1st Interview': 'purple', '2nd Interview': 'purple', '3rd Interview': 'purple', 'Final Interview': 'purple', 'Awaiting Decision': 'amber', 'On-hold': 'gray', Rejected: 'red', Closed: 'slate', Hired: 'green', Reported: 'green', 'Not Reported': 'gray' })[value] || 'gray';
+  return ({ Applied: 'blue', Submitted: 'teal', 'AI / Automated Screening': 'blue', 'Technical Assessment': 'teal', 'Recruiter Interview': 'purple', 'HR Interview': 'purple', '1st Interview': 'purple', '2nd Interview': 'purple', '3rd Interview': 'purple', 'Final Interview': 'purple', 'Awaiting Decision': 'amber', 'On-hold': 'gray', Rejected: 'red', Closed: 'slate', Hired: 'green', Reported: 'green', 'Not Reported': 'gray' })[value] || 'gray';
 }
