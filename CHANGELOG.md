@@ -1,5 +1,15 @@
 # CareerOps release notes
 
+## 2026-12-18
+
+### Screening and assessment
+
+- Added **AI / Automated Screening** after Submitted and **Technical Assessment** after HR Interview. The form, dashboard and filters now use the same 11-stage order.
+- Both stages remain separate from human interviews. Changing a stage preserves existing reporting status.
+- PROD uses the Submitted defaults for both stages. Follow-ups fall on business days 3 and 7, with a Ghosted threshold on day 15. DEMO remains read-only.
+
+[Workflow guide](docs/contact-workflow.md) · [PROD #128](https://github.com/MIBoy54/careerops-platform/pull/128) · [DEMO #129](https://github.com/MIBoy54/careerops-platform/pull/129)
+
 ## 2026-12-17
 
 ### Professional network
