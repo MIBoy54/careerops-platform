@@ -1,4 +1,4 @@
-import {INTERVIEW_STAGES,stageLabel} from './contactWorkflow.js';
+import {HIRING_STAGES,INTERVIEW_STAGES,stageLabel} from './contactWorkflow.js';
 import {queue} from './followUpView.js';
 
 const date=c=>String(c.date_contacted||'').slice(0,10);
@@ -115,10 +115,7 @@ export function dashboard(rows,{demo,edit,reported,showStage}){
     metric('Total records',list);metric('Awaiting decision',list.filter(c=>c.position_status==='Awaiting Decision'));
     metric('On hold',list.filter(c=>c.position_status==='On-hold'));metric('Interview stage',list.filter(c=>INTERVIEW_STAGES.includes(stage(c))));
     const stages=panel('Last recorded stage','Includes closed opportunities.');
-    const ordered=new Map([
-      'Applied','Submitted','Recruiter Interview','HR Interview',
-      '1st Interview','2nd Interview','3rd Interview','Final Interview','Offer Letter'
-    ].map(label=>[label,[]]));
+    const ordered=new Map(HIRING_STAGES.map(label=>[label,[]]));
     for(const contact of list){
       // The display label differs from the stored final-round value.
       const label=stage(contact);
