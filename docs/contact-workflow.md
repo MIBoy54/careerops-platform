@@ -5,12 +5,18 @@ Role remains free text in `role_level`. The three independent, nullable fields a
 | UI field | API / SQL field | Values |
 | --- | --- | --- |
 | Role Type | `role_category` | Consultant, Individual Contributor, Leadership |
-| Hiring Workflow | `hiring_stage` | Applied, Recruiter Interview, Submitted, HR Interview, Hiring Interview |
+| Hiring Workflow | `hiring_stage` | Applied, Submitted, AI / Automated Screening, Recruiter Interview, HR Interview, Technical Assessment, 1st Interview, 2nd Interview, 3rd Interview, Hiring Interview, Offer Letter |
 | Position Status | `position_status` | Awaiting Decision, On-hold, Rejected, Closed, Hired |
 
 Relationship Status remains separate. New forms default to Applied and Awaiting
 Decision. Loading an existing record replaces these defaults with its stored
 values, including blanks. Previous category and status remain visible for review.
+
+## Screening and assessment
+
+Use **AI / Automated Screening** for an explicit automated questionnaire or recorded screening invitation. Use **Technical Assessment** for a skills exercise, test or take-home assignment. Record invited versus completed in the notes and track the next action. Use a human interview stage only for an actual interview process. Neither new stage contributes to interview counts. Stages can be skipped. Hiring Interview retains the stored value Final Interview.
+
+In PROD with follow-up enabled, both use the Submitted defaults of 3 and 7 business days for follow-ups and 15 for Ghosted. Existing fit, date overrides and hold rules still apply. Run migrations/005_screening_stages.sql after 004 in PROD. DEMO displays the protected snapshot without changing records.
 
 ## API compatibility and reporting
 
