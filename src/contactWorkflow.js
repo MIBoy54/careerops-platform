@@ -1,5 +1,5 @@
 export const ROLE_TYPES=Object.freeze(['Consultant','Individual Contributor','Leadership']);
-export const HIRING_STAGES=Object.freeze(['Applied','Recruiter Interview','Submitted','HR Interview','1st Interview','2nd Interview','3rd Interview','Final Interview','Offer Letter']);
+export const HIRING_STAGES=Object.freeze(["Applied","Submitted","AI / Automated Screening","Recruiter Interview","HR Interview","Technical Assessment","1st Interview","2nd Interview","3rd Interview","Final Interview","Offer Letter"]);
 export const POSITION_STATUSES=Object.freeze(['Accepted','Awaiting Decision','Closed','Ghosted','Hired','On-hold','Rejected','Position Filled','Position Canceled','Withdrawn','Offer Received','Offer Declined','Offer Rescinded','Offer Accepted']);
 export const INTERVIEW_STAGES=Object.freeze(['Recruiter Interview','HR Interview','1st Interview','2nd Interview','3rd Interview','Final Interview']);
 const fields={role_category:ROLE_TYPES,hiring_stage:HIRING_STAGES,position_status:POSITION_STATUSES,entered_by:['Bruce','Gabe','Dot']};
