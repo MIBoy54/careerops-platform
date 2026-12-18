@@ -1,3 +1,4 @@
+import {feedbackPanel} from './feedbackView.js';
 import {HIRING_STAGES,INTERVIEW_STAGES,stageLabel} from './contactWorkflow.js';
 import {queue} from './followUpView.js';
 
@@ -76,6 +77,7 @@ export function dashboard(rows,{demo,edit,reported,showStage}){
   root.append(nav);
   const cards=element('div',null,'dashMetrics'),panels=element('div',null,'dashPanels');
   root.append(cards,panels);
+  if(view===views[0]&&(demo||globalThis.currentUser?.role==='admin'))root.append(feedbackPanel(demo));
   const metric=(label,set,base)=>{
    const b=button('',()=>drill(label,set),'dashMetric');
    b.append(element('strong',base===undefined?number(set.length):percent(set.length,base)),element('span',label));
