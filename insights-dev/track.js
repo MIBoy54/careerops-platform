@@ -1,6 +1,9 @@
 const uuid=()=>crypto.randomUUID()
 const now=()=>Date.now()
-const internal=location.search.includes('internal=1')||navigator.webdriver
+const mode=new URLSearchParams(location.search).get('internal')
+if(mode==='1')sessionStorage.internalPreview='yes'
+if(mode==='0')delete sessionStorage.internalPreview
+const internal=location.pathname==='/work'||sessionStorage.internalPreview==='yes'||navigator.webdriver
 export const allowed=()=>!internal&&localStorage.analytics==='yes'
 let row,last=now(),tick=last,current='Home',lastTarget,burst=[]
 function count(){
@@ -19,7 +22,7 @@ export function page(name){
  row=null
  if(!allowed())return
  const t=now()
- if(!sessionStorage.sid||t-Number(sessionStorage.activity)>1800000)sessionStorage.sid=uuid()
+ if(!sessionStorage.sid||t-Number(sessionStorage.activity)>=1800000)sessionStorage.sid=uuid()
  sessionStorage.activity=t
  last=tick=t
  const origin=document.referrer?new URL(document.referrer).hostname:''
@@ -36,7 +39,7 @@ function activity(e){
  last=Number(sessionStorage.activity=now())
  if(e.type==='click'){
   row.clicks++
-  if(e.target.closest('header summary'))row.menus++
+  if(e.target.closest('header summary,.sidebar summary')&&!e.target.closest('details').open)row.menus++
   burst=lastTarget===e.target?burst.filter(t=>last-t<2000):[]
   lastTarget=e.target;burst.push(last)
   if(burst.length===3)row.rapid++
@@ -45,7 +48,7 @@ function activity(e){
 }
 for(const type of ['click','keydown','pointermove','scroll','input','touchstart'])addEventListener(type,activity,{capture:true,passive:true})
 for(const type of ['visibilitychange','blur','focus','pagehide','pageshow'])addEventListener(type,()=>{
- flush();active=!document.hidden&&document.hasFocus()&&type!=='pagehide'
+ flush();active=!document.hidden&&document.hasFocus()&&type!=='pagehide'&&type!=='blur'
 },true)
 setInterval(()=>{if(active&&now()-last<75000)flush()},15000)
 for(const type of ['error','unhandledrejection'])addEventListener(type,()=>{if(row)row.errors++})

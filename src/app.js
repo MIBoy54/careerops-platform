@@ -86,7 +86,7 @@ console.log("IS DEMO:", isDemo, "HOST:", window.location.hostname);
 
   if (isDemo) {
     banner.style.display = "block";
-    banner.textContent = "CAREEROPS PLATFORM • DEMO • PROTECTED PROD VIEW";
+    banner.textContent = window.devGuest?"DEV · DEMO preview · Protected sample data":"CAREEROPS PLATFORM • DEMO • PROTECTED PROD VIEW";
     document.body.style.paddingTop = "40px";
   } else {
     banner.style.display = "none";
@@ -1229,7 +1229,7 @@ updateContactStatusTotals();
 updateDashboard();
 
 console.log("LOAD CONTACTS RESULT COUNT:", contacts.length);
-console.log("LOAD CONTACTS RESULT:", contacts);
+
 console.log("DASHBOARD UPDATE COMPLETE");
 console.log("DASHBOARD CONTACTS:", contacts.length);
 
@@ -1705,7 +1705,7 @@ function wireDeleteButtons() {
   });
 }
 function renderTable() {
-  console.log("RENDER TABLE CALLED", contacts);
+
   const tableBody = document.querySelector("#contactsTable tbody");
   console.log("TABLE BODY FOUND:", !!tableBody);
 
@@ -1785,6 +1785,7 @@ function showSection(sectionId) {
   if (target) {
     target.classList.add("active-section");
     if(target.dataset.network) directory(target);
+    window.dispatchEvent(new CustomEvent('careerops:view',{detail:sectionId}))
     currentSectionIndex = sectionOrder.indexOf(sectionId);
 
     const activeSection = document.querySelector(
@@ -1948,7 +1949,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   window.currentUser = user;
 
-  if (APP_ENV === 'dev' && user.role === 'admin' && ['localhost','127.0.0.1'].includes(location.hostname)) {
+  if (!window.devIntegrated && APP_ENV === 'dev' && user.role === 'admin' && ['localhost','127.0.0.1'].includes(location.hostname)) {
     const insights = document.createElement('button');
     insights.type = 'button';
     insights.textContent = 'Customer Insights';
@@ -1958,7 +1959,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   applyRoleBasedAccess();
 
-showSection("dashboardSection");
+showSection(window.devInitialSection||"dashboardSection");
 
       const mainMenuBtn = document.getElementById("mainMenuBtn");
       if (mainMenuBtn) {
@@ -2206,8 +2207,10 @@ wireCompanyAutocomplete();
   });
 
   try {
+    if(!window.devGuest){
     await startAnalyticsSession();
     startAnalyticsHeartbeat();
+    }
   } catch (error) {
     console.error("Analytics startup failed:", error);
   }
@@ -2225,26 +2228,30 @@ try {
   renderTable();
   initialContactsLoaded = true;
 
+  if(!window.devGuest){
   await loadQualityGateSummary();
   setInterval(() => { if (!document.hidden) loadQualityGateSummary(); }, 60000);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) loadQualityGateSummary();
   });
 
+  }
   await loadWeeklyReportHistory();
 
   updateSelectionCount();
   clearWeeklyReportDetail();
 
+  if(!window.devGuest){
   await loadAnalyticsSummary();
   await loadAnalyticsTrend();
-
   renderAnalyticsMonth();
+  }
 
 } catch (error) {
   console.error("Initial page load failed:", error);
 }
 
+if(!window.devGuest){
 setTimeout(loadActiveUsers, 2000);
 
 if (activeUsersInterval) {
@@ -2266,6 +2273,7 @@ activeUsersInterval = setInterval(
   setInterval(loadAnalyticsSummary, 30000);
 
   setInterval(loadAnalyticsTrend, 60000);
+}
 
   if (form) {
     form.addEventListener("submit", async (event) => {
@@ -2412,6 +2420,7 @@ activeUsersInterval = setInterval(
 
     if (unemploymentExportBtn) {
       unemploymentExportBtn.addEventListener("click", () => {
+        if(window.devGuest)return;
         if (!selectedReportRange) {
           if (weeklyHistoryMessageEl) {
             weeklyHistoryMessageEl.textContent = "Please select a report first.";

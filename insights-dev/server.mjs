@@ -20,6 +20,8 @@ const limits=new Map()
 const valid=s=>typeof s==='string'&&/^[a-f0-9-]{36}$/.test(s)
 const num=(n,m=100000)=>Number.isInteger(n)&&n>=0&&n<=m
 const str=(s,n)=>typeof s==='string'&&s.length<=n
+const bridge=process.env.INSIGHTS_INTEGRATED==='1'?await (await import('./integration.mjs')).integration():null
+if(bridge)Object.assign(assets,{'/workbench.js':'workbench.js','/workspace.css':'workspace.css'})
 const server=createServer(async(req,res)=>{
  const path=req.url.split('?')[0]
  const send=(status,x)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(x))}
@@ -30,9 +32,13 @@ const server=createServer(async(req,res)=>{
  try{
  const token=req.headers.cookie?.match(/(?:^|; *)devSession=([a-f0-9]+)/)?.[1]
  const auth=sessions.get(token)>Date.now()
+ if(bridge?.(req,res,path,auth))return
+ if(bridge&&path==='/prod'&&auth){res.writeHead(302,{Location:'/work'});return res.end()}
+ if(bridge&&path==='/workspace')return send(404,{})
  if(req.method==='GET'&&Object.hasOwn(assets,path)){
   const f=path==='/prod'&&!auth?'signin.html':assets[path]
   res.setHeader('Content-Type',({'html':'text/html',js:'text/javascript',css:'text/css',png:'image/png',svg:'image/svg+xml'})[f.split('.').pop()]+'; charset=utf-8')
+  if(bridge&&f==='index.html')return res.end(readFileSync(new URL(f,dir),'utf8').replace('<html lang="en">','<html lang="en" data-integrated>'))
   return res.end(readFileSync(new URL(f,dir)))
  }
  if(req.method!=='POST'||req.headers.origin!=='http://'+host||req.headers['content-type']!=='application/json')return send(403,{})
@@ -92,4 +98,11 @@ const server=createServer(async(req,res)=>{
  return send(404,{})
  }catch{return send(400,{})}
 })
-server.listen(port,'127.0.0.1',()=>console.log('DEV http://'+host+'  /admin login code',key))
+server.listen(port,'127.0.0.1',async()=>{
+ if(bridge&&process.env.INSIGHTS_DESKTOP==='1'){
+  const {writeFileSync}=await import('node:fs')
+  const {homedir}=await import('node:os')
+  const {join}=await import('node:path')
+  writeFileSync(join(homedir(),'.codex','careerops-dev-login.txt'),'DEV http://'+host+'  /admin login code '+key,{mode:0o600})
+ }else console.log('DEV http://'+host+'  /admin login code',key)
+})

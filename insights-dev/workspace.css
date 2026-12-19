@@ -1,0 +1,17 @@
+body:has(#environmentBanner[style*="display: block"]) .sidebar{top:40px}
+#environmentBanner{font-size:13px}
+body{font-family:system-ui,sans-serif;color:#10233e}
+.app-shell{display:block}
+.app-shell .sidebar{box-sizing:border-box;width:100%;padding:12px 5%;display:flex;flex-direction:row;align-items:center;gap:22px;position:sticky;top:0;z-index:100;height:auto;flex-wrap:wrap;border:0;border-bottom:1px solid #dce6e2}
+.sidebar a:first-child{margin-right:auto;line-height:0}
+.sidebar img{width:184px}
+.sidebar summary,.sidebar a{font-weight:650;color:#125736;cursor:pointer;text-decoration:none}
+.sidebar details:not([open]) nav{display:none}
+.sidebar .nav-list{display:flex;flex-direction:column;padding:12px;position:absolute;right:6%;top:100%;max-height:65vh;overflow:auto;background:white;box-shadow:0 10px 30px #10233e22;border-radius:12px}
+.sidebar .nav-list button{padding:10px 16px;text-align:left;background:white;color:#125736}
+.sidebar .nav-list button:is(:hover,.active){background:#e0f3ea;color:#08422b}
+.sidebar #logoutBtn{margin:0;width:auto}
+.main-content{box-sizing:border-box;max-width:100%;margin:auto}
+#interviewResults form[method=dialog]{float:right;position:sticky;top:0;z-index:3}
+dialog button.dashClose{position:sticky;top:0;z-index:3}
+@media(max-width:650px){.app-shell .sidebar{gap:12px;font-size:14px;justify-content:center}.sidebar img{width:136px}.main-content{padding:12px}.sidebar a:first-child{margin:auto}.sidebar .nav-list{right:4%}}

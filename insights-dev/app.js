@@ -1,7 +1,7 @@
 import {page,consent,submitted} from './track.js'
 const $=s=>document.querySelector(s)
 const names=['Home','Dashboard','Opportunities','Contact Status','Detail Viewer','Weekly Reports','Featured Recruiters','Talent Network','Tour','Feedback','Beta','Documentation','Privacy']
-const link=(name,label=name,style='')=>'<a class="'+style+'" href="#'+name+'">'+label+'</a>'
+const link=(name,label=name,style='')=>'<a class="'+style+'" href="'+(document.documentElement.hasAttribute('data-integrated')&&names.slice(1,8).includes(name)?'/explore':'')+'#'+name+'">'+label+'</a>'
 const cards=items=>'<div class="grid">'+items.map(([n,t])=>'<div class="card"><strong>'+n+'</strong>'+t+'</div>').join('')+'</div>'
 const options=items=>items.map(i=>'<option>'+i+'</option>').join('')
 const select=(label,name,values)=>'<label>'+label+'<select name="'+name+'">'+options(values)+'</select></label>'
@@ -44,6 +44,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('details').open=fa
 function draw(){
  const id=location.hash.slice(1).replaceAll('%20',' ')
  const name=names.concat(['About','Help']).includes(id)?id:'Home'
+ if(document.documentElement.hasAttribute('data-integrated')&&names.slice(1,8).includes(name)){
+  location.replace('/explore#'+encodeURIComponent(name));return
+ }
  page(name)
  const main=$('main')
  main.innerHTML=name==='Home'?home:'<article>'+link('Home','← Home')+'<h1>'+name+'</h1>'+(content[name]||form(name==='Beta'))+'</article>'

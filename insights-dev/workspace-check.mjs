@@ -15,6 +15,7 @@ try{
    const path=u.pathname
    if(path==='/')return route.fulfill({contentType:'text/html',body:readFileSync('ui/index.html')})
    if(/^\/src\/[\w/.-]+\.(js|css)$/.test(path))return route.fulfill({path:path.slice(1)})
+   if(path.startsWith('/api/network/'))return route.fulfill({json:{people:[],editable:role==='admin'}})
    if(path==='/api/auth/me')return route.fulfill({json:{user:{role,full_name:'DEV Sample'},app_env:'dev'}})
    return route.fulfill({json:path==='/api/analytics/start'?{session_id:1}:[]})
   })

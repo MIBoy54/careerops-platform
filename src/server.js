@@ -82,7 +82,7 @@ const app = express();
 if (APP_ENV === "production" || (IS_SANDBOX && entrySnapshotConfig)) app.set("trust proxy", 1);
 
 app.use((req, res, next) => {
-  console.log(`REQ ${req.method} ${req.url}`);
+  console.log(`REQ ${req.method} ${req.path}`);
   next();
 });
 
@@ -154,7 +154,7 @@ app.use(
 
 app.use(express.static(path.join(__dirname, "../ui")));
 app.use((req, res, next) => {
-  console.log(`REQ ${req.method} ${req.url}`);
+  console.log(`REQ ${req.method} ${req.path}`);
   next();
 });
 
@@ -174,6 +174,14 @@ app.use(
   })
 );
 
+const integratedDev=APP_ENV==='dev'&&process.env.INSIGHTS_INTEGRATED==='1'
+export const devPool=integratedDev?pool:null
+if(integratedDev)app.use((req,res,next)=>{
+  if(req.previewAdmin!==true)return res.sendStatus(403)
+  // The loopback preview gateway validates its HttpOnly session before dispatch.
+  req.session.user={id:1,full_name:'DEV administrator',email:'admin@example.invalid',role:'admin'}
+  next()
+})
 const guestSnapshots = IS_SANDBOX && entrySnapshotConfig
   ? createGuestSnapshots({ load: () => fetchSnapshot(entrySnapshotConfig) }) : null;
 
@@ -238,11 +246,11 @@ function rejectDemoWrite(res, action = "This action") {
 
   return true;
 }
-if(APP_ENV==='production'&&!DEMO_MODE) mountFeedback(app,pool,requireAdmin);
-mountNetwork(app,{pool,production:APP_ENV==="production" && !DEMO_MODE,demo:IS_SANDBOX,config:entrySnapshotConfig,requireAuth});
+if((APP_ENV==='production'||integratedDev)&&!DEMO_MODE) mountFeedback(app,pool,requireAdmin);
+mountNetwork(app,{pool,production:(APP_ENV==="production" || integratedDev) && !DEMO_MODE,demo:IS_SANDBOX,config:entrySnapshotConfig,requireAuth});
 
 function requireAuth(req, res, next) {
-  console.log("requireAuth session user:", req.session.user);
+
 
   if (IS_SANDBOX) {
     if (!req.session.user) {
@@ -563,7 +571,7 @@ const getLatestGates=createQualityGateLoader(octokit,{cacheMs:process.env.GITHUB
 app.get("/api/github/actions-summary", async (req, res) => {
   try {
     res.setHeader('Cache-Control','no-store');
-    res.json(isCIMode()
+    res.json((isCIMode()||integratedDev)
       ? await latestQualityGates({actions:{listWorkflowRuns:async()=>({data:{workflow_runs:[]}})}})
       : await getLatestGates());
   } catch (error) {
