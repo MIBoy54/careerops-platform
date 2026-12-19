@@ -187,6 +187,8 @@ if (APP_ENV === 'production' && entrySnapshotConfig) {
   app.get('/internal/demo-snapshot', createSnapshotSource({ pool: snapshotPool, token: entrySnapshotConfig.token }));
 }
 if (guestSnapshots) {
+  const {mountCustomerRelay}=await import('../customerRelay.js')
+  mountCustomerRelay(app,entrySnapshotConfig)
   let entryCredits = 10;
   let lastEntryRefill = Date.now();
   app.post('/api/demo-snapshot/session', async (req, res) => {

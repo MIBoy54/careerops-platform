@@ -34,6 +34,7 @@ function isAdminUser() {
 console.log("FRONTEND APP_ENV:", globalThis.APP_ENV || "not set");
 
 function applyRoleBasedAccess() {
+  if(APP_ENV==='demo')import('/insights/track.js').then(m=>m.install()).catch(()=>{})
   const admin = isAdminUser();
 
   const isDemo =
@@ -179,6 +180,7 @@ function formatSeconds(seconds) {
 }
 
 async function startAnalyticsSession() {
+  if(APP_ENV==='demo')return;
   console.log("startAnalyticsSession called");
 
   analyticsSessionId = getAnalyticsSessionId();
@@ -1807,6 +1809,7 @@ function showSection(sectionId) {
 
   if (target) {
     target.classList.add("active-section");
+    window.dispatchEvent(new CustomEvent("careerops:view",{detail:sectionId}))
     if(target.dataset.network) directory(target);
     currentSectionIndex = sectionOrder.indexOf(sectionId);
 
