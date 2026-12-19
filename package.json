@@ -5,6 +5,8 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
+    "insights:dev": "node insights-dev/server.mjs",
+    "insights:check": "node insights-dev/check.mjs",
     "start:dev": "node scripts/start-dev.js",
     "test": "vitest run",
     "api": "node src/server.js",

@@ -25,16 +25,18 @@ export function page(name){
  const origin=document.referrer?new URL(document.referrer).hostname:''
  row={id:uuid(),visitor:localStorage.visitor||=uuid(),sid:sessionStorage.sid,page:name,
  device:innerWidth<760?'Mobile':'Desktop',source:!origin?'Direct':/(^|\.)linkedin\.com$/.test(origin)?'LinkedIn':'Other',
- ms:0,clicks:0,rapid:0,errors:0,load:Math.round(performance.getEntriesByType('navigation')[0]?.loadEventEnd||0),startedForm:0,submitted:0}
+ ms:0,menus:0,clicks:0,rapid:0,errors:0,load:Math.round(performance.getEntriesByType('navigation')[0]?.loadEventEnd||0),startedForm:0,submitted:0}
  flush()
 }
 function activity(e){
  if(!allowed()){row=null;return}
  count()
  if(!row||now()-last>=1800000)page(current)
+ if(active===false&&document.hasFocus()&&!document.hidden)active=true
  last=Number(sessionStorage.activity=now())
  if(e.type==='click'){
   row.clicks++
+  if(e.target.closest('header summary'))row.menus++
   burst=lastTarget===e.target?burst.filter(t=>last-t<2000):[]
   lastTarget=e.target;burst.push(last)
   if(burst.length===3)row.rapid++

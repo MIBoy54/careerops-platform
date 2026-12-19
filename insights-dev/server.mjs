@@ -8,7 +8,7 @@ const port=Number(process.env.INSIGHTS_PORT||4187)
 const host='127.0.0.1:'+port
 const key=randomBytes(16).toString('hex')
 const db=new DatabaseSync(process.env.INSIGHTS_TEST==='1'?':memory:':fileURLToPath(new URL('local.sqlite',dir)))
-db.exec(`CREATE TABLE IF NOT EXISTS visits(id TEXT PRIMARY KEY,visitor TEXT,sid TEXT,page TEXT,device TEXT,source TEXT,started INTEGER,seen INTEGER,ms INTEGER,clicks INTEGER,rapid INTEGER,errors INTEGER,load INTEGER,startedForm INTEGER,submitted INTEGER);
+db.exec(`CREATE TABLE IF NOT EXISTS visits(id TEXT PRIMARY KEY,visitor TEXT,sid TEXT,page TEXT,device TEXT,source TEXT,started INTEGER,seen INTEGER,ms INTEGER,menus INTEGER,clicks INTEGER,rapid INTEGER,errors INTEGER,load INTEGER,startedForm INTEGER,submitted INTEGER);
 CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY,created INTEGER,kind TEXT,persona TEXT,rating INTEGER,ease INTEGER,feature TEXT,useIt TEXT,pay TEXT,message TEXT,beta INTEGER,state TEXT DEFAULT 'Received');
 CREATE TABLE IF NOT EXISTS optins(id INTEGER PRIMARY KEY,name TEXT,email TEXT);`)
 const pages=['Home','Dashboard','Opportunities','Contact Status','Detail Viewer','Weekly Reports','Featured Recruiters','Talent Network','About','Help','Privacy','Documentation','Feedback','Beta','Tour']
@@ -37,11 +37,11 @@ const server=createServer(async(req,res)=>{
  for await(const part of req){raw+=part;if(raw.length>8192)return send(413,{})}
  const b=JSON.parse(raw),now=Date.now()
  if(path==='/visit'){
-  const {id,visitor,sid,page,device,source,ms,clicks,rapid,errors,load,startedForm,submitted}=b
-  if(![id,visitor,sid].every(valid)||!pages.includes(page)||!['Mobile','Desktop'].includes(device)||!['LinkedIn','Direct','Other'].includes(source)||!num(ms,86400000)||![clicks,rapid,errors,load].every(v=>num(v))||![startedForm,submitted].every(v=>num(v,1)))return send(400,{})
-  db.prepare(`INSERT INTO visits VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-  ON CONFLICT(id) DO UPDATE SET seen=excluded.seen,ms=max(ms,excluded.ms),clicks=max(clicks,excluded.clicks),rapid=max(rapid,excluded.rapid),errors=max(errors,excluded.errors),startedForm=max(startedForm,excluded.startedForm),submitted=max(submitted,excluded.submitted)
-  WHERE visitor=excluded.visitor AND sid=excluded.sid AND page=excluded.page`).run(id,visitor,sid,page,device,source,now,now,ms,clicks,rapid,errors,load,startedForm,submitted)
+  const {id,visitor,sid,page,device,source,ms,menus,clicks,rapid,errors,load,startedForm,submitted}=b
+  if(![id,visitor,sid].every(valid)||!pages.includes(page)||!['Mobile','Desktop'].includes(device)||!['LinkedIn','Direct','Other'].includes(source)||!num(ms,86400000)||![menus,clicks,rapid,errors,load].every(v=>num(v))||![startedForm,submitted].every(v=>num(v,1)))return send(400,{})
+  db.prepare(`INSERT INTO visits VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+  ON CONFLICT(id) DO UPDATE SET seen=excluded.seen,ms=max(ms,excluded.ms),menus=max(menus,excluded.menus),clicks=max(clicks,excluded.clicks),rapid=max(rapid,excluded.rapid),errors=max(errors,excluded.errors),startedForm=max(startedForm,excluded.startedForm),submitted=max(submitted,excluded.submitted)
+  WHERE visitor=excluded.visitor AND sid=excluded.sid AND page=excluded.page`).run(id,visitor,sid,page,device,source,now,now,ms,menus,clicks,rapid,errors,load,startedForm,submitted)
   return send(200,{ok:true})
  }
  if(path==='/feedback'){

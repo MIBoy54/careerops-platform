@@ -1848,6 +1848,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   window.currentUser = user;
 
+  if (APP_ENV === 'dev' && user.role === 'admin' && ['localhost','127.0.0.1'].includes(location.hostname)) {
+    const insights = document.createElement('button');
+    insights.type = 'button';
+    insights.textContent = 'Customer Insights';
+    insights.onclick = () => window.open('http://127.0.0.1:4187/admin','_blank','noopener,noreferrer');
+    document.querySelector('.nav-list')?.append(insights);
+  }
+
   applyRoleBasedAccess();
 
       const mainMenuBtn = document.getElementById("mainMenuBtn");
