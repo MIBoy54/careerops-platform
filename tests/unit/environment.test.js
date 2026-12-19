@@ -5,7 +5,7 @@ const dev = (extra = {}) => ({ APP_ENV: 'dev', DB_HOST: '127.0.0.1', DB_PORT: '3
   SESSION_TREND_SOURCE_TIME_ZONE: 'America/Chicago', ...extra });
 const deployed = (name, extra = {}) => dev({ APP_ENV: name, DB_HOST: 'mock-deployment',
   DB_NAME: DATABASE_NAMES[name],
-  DB_PORT: '3306', SESSION_SECRET: 'isolated-fixture-secret', BUILD_COMMIT_SHA: 'a'.repeat(40),
+  DB_PORT: '3306', SESSION_SECRET: 'isolated-fixture-secret-synthetic-only-0123456789-ABCDEF', BUILD_COMMIT_SHA: 'a'.repeat(40),
   RAILWAY_PROJECT_ID: 'fixture-project', RAILWAY_ENVIRONMENT_ID: 'fixture-environment', ...extra });
 const demo = { DEMO_DB_HOST: 'mock-demo', DEMO_DB_USER: 'fixture', DEMO_DB_PASSWORD: 'fixture', DEMO_DB_NAME: 'careerops_demo' };
 const mockMysql = (database = 'careerops_dev', grants = [
@@ -22,6 +22,19 @@ const mockMysql = (database = 'careerops_dev', grants = [
 };
 
 describe('environment selection and offline validation', () => {
+  it.each([undefined, '', ' ', 'careerops-secret', 'short-secret', 'x'.repeat(64)])('rejects missing or weak production SESSION_SECRET %#', secret => {
+    expect(() => resolveEnvironment(deployed('production', { SESSION_SECRET: secret }))).toThrow('SESSION_SECRET');
+  });
+  it('maps production explicitly to the verified LIVE schema', () => {
+    expect(resolveEnvironment(deployed('production', { DB_NAME: 'railway' })).primary.database).toBe('railway');
+  });
+  it.each(['careerops', 'careerops_dev', 'careerops_qa', 'careerops_demo', 'other'])('rejects production DB_NAME=%s', name => {
+    expect(() => resolveEnvironment(deployed('production', { DB_NAME: name }))).toThrow('DB_NAME');
+  });
+  it.each(['dev', 'qa', 'demo'])('rejects the LIVE schema in %s', name => {
+    const env = name === 'dev' ? dev({ DB_NAME: 'railway' }) : deployed(name, { DB_NAME: 'railway' });
+    expect(() => resolveEnvironment(env)).toThrow('DB_NAME');
+  });
   it.each([undefined, '', 'invalid', 'develop', 'prod', 'DEV'])('rejects unsupported APP_ENV %s', value => {
     expect(() => resolveEnvironment(dev({ APP_ENV: value }))).toThrow('APP_ENV');
   });
@@ -43,7 +56,7 @@ describe('environment selection and offline validation', () => {
     expect(() => resolveEnvironment(dev(change))).toThrow();
   });
   it.each(['qa', 'demo', 'production'])('rejects local use of deployed environment %s', name => {
-    expect(() => resolveEnvironment(dev({ APP_ENV: name, DB_NAME: DATABASE_NAMES[name] }))).toThrow('Railway');
+    expect(() => resolveEnvironment(dev({ APP_ENV: name, DB_NAME: DATABASE_NAMES[name], SESSION_SECRET: 'synthetic-only-secret-0123456789-ABCDEF' }))).toThrow('Railway');
   });
   it.each(['qa', 'demo', 'production'])('preserves explicit deployed mapping for %s', name => {
     expect(resolveEnvironment(deployed(name)).database).toBe(DATABASE_NAMES[name]);
@@ -58,6 +71,39 @@ describe('environment selection and offline validation', () => {
     const config = name === 'dev' ? resolveEnvironment(dev()) : name === 'test' ? resolveEnvironment({ APP_ENV: 'test' }) : resolveEnvironment(deployed('demo', demo));
     expect(config.secondary).toBeNull();
     expect(() => assertDemoSyncAllowed(config)).toThrow();
+  });
+  it.each(['dev', 'qa', 'demo'])('rejects DEMO synchronization enablement in %s', name => {
+    const config = name === 'dev'
+      ? dev({ DEMO_SYNC_ENABLED: 'true' })
+      : deployed(name, { DEMO_SYNC_ENABLED: 'true' });
+    expect(() => resolveEnvironment(config)).toThrow('DEMO synchronization');
+  });
+  it('authorizes PROD synchronization only with explicit enablement and DEMO credentials', () => {
+    const config = resolveEnvironment(deployed('production', {
+      ...demo,
+      DEMO_SYNC_ENABLED: 'true'
+    }));
+    expect(config.demoSyncEnabled).toBe(true);
+    expect(config.secondary).toMatchObject({
+      host: 'mock-demo',
+      database: 'careerops_demo'
+    });
+    expect(() => assertDemoSyncAllowed(config)).not.toThrow();
+  });
+  it.each(['DEMO_DB_HOST', 'DEMO_DB_USER', 'DEMO_DB_PASSWORD'])('rejects missing PROD DEMO credential %s', key => {
+    expect(() => resolveEnvironment(deployed('production', {
+      ...demo, DEMO_SYNC_ENABLED: 'true', [key]: ''
+    }))).toThrow('DEMO synchronization');
+  });
+  it('rejects an incorrect PROD DEMO destination', () => {
+    expect(() => resolveEnvironment(deployed('production', {
+      ...demo, DEMO_SYNC_ENABLED: 'true', DEMO_DB_NAME: 'careerops'
+    }))).toThrow('careerops_demo');
+  });
+  it.each(['0', '65536', '3306.0', ' 3306', '3306 ', '0xcea'])('rejects unsafe DEMO port %s', port => {
+    expect(() => resolveEnvironment(deployed('production', {
+      ...demo, DEMO_SYNC_ENABLED: 'true', DEMO_DB_PORT: port
+    }))).toThrow('DEMO_DB_PORT');
   });
   it.each(['NODE_ENV', 'VITEST'])('prevents production selection by test runtime flag %s', key => {
     expect(() => resolveEnvironment(deployed('production', { [key]: key === 'NODE_ENV' ? 'test' : 'true' }))).toThrow('Test execution');
@@ -75,6 +121,13 @@ describe('environment selection and offline validation', () => {
 });
 
 describe('database initialization fail-fast checks (mocked only)', () => {
+  it.each(['careerops', 'careerops_dev', 'careerops_qa', 'careerops_demo', 'other'])('rejects production connected to %s before creating a secondary pool', async name => {
+    const mysql = mockMysql(name);
+    const config = resolveEnvironment(deployed('production', { DB_NAME: 'railway', ...demo, DEMO_SYNC_ENABLED: 'true' }));
+    await expect(createDatabaseRuntime(mysql, config)).rejects.toThrow('identity');
+    expect(mysql.createPool).toHaveBeenCalledTimes(1);
+    expect(mysql.pool.end).toHaveBeenCalledOnce();
+  });
   it('creates only one pool in DEV and checks identity and restricted privileges before returning', async () => {
     const mysql = mockMysql();
     const runtime = await createDatabaseRuntime(mysql, resolveEnvironment(dev()));
@@ -92,6 +145,7 @@ describe('database initialization fail-fast checks (mocked only)', () => {
   it.each([
     ["GRANT ALL PRIVILEGES ON *.* TO 'fixture'@'localhost'"],
     ["GRANT SELECT ON `careerops`.* TO 'fixture'@'localhost'"],
+    ["GRANT SELECT ON `railway`.* TO 'fixture'@'localhost'"],
     ["GRANT SELECT ON `careerops_demo`.* TO 'fixture'@'localhost'"],
     ["GRANT `role` TO 'fixture'@'localhost'"],
     ["GRANT ALL PRIVILEGES ON `careerops_dev`.* TO 'fixture'@'localhost' WITH GRANT OPTION"], []
@@ -130,6 +184,55 @@ describe('database initialization fail-fast checks (mocked only)', () => {
     expect(mysql.connection.query).toHaveBeenCalledTimes(1);
     expect(mysql.createPool).toHaveBeenCalledTimes(1);
     expect(runtime.demoPool).toBeNull();
+  });
+  it('creates and verifies a secondary pool only for authorized PROD', async () => {
+    const config = resolveEnvironment(deployed('production', { ...demo, DEMO_SYNC_ENABLED: 'true' }));
+    const primary = mockMysql('railway');
+    const secondary = mockMysql('careerops_demo');
+    const mysql = {
+      createPool: vi.fn()
+        .mockReturnValueOnce(primary.pool)
+        .mockReturnValueOnce(secondary.pool)
+    };
+
+    const runtime = await createDatabaseRuntime(mysql, config);
+
+    expect(mysql.createPool).toHaveBeenCalledTimes(2);
+    expect(mysql.createPool).toHaveBeenNthCalledWith(1, config.primary);
+    expect(mysql.createPool).toHaveBeenNthCalledWith(2, config.secondary);
+    expect(runtime.demoPool).toBe(secondary.pool);
+    expect(secondary.connection.query).toHaveBeenCalledWith('SELECT DATABASE() AS db');
+  });
+
+  it('rejects an incorrect actual DEMO database and closes both pools', async () => {
+    const config = resolveEnvironment(deployed('production', { ...demo, DEMO_SYNC_ENABLED: 'true' }));
+    const primary = mockMysql('railway');
+    const secondary = mockMysql('careerops');
+    const mysql = {
+      createPool: vi.fn()
+        .mockReturnValueOnce(primary.pool)
+        .mockReturnValueOnce(secondary.pool)
+    };
+
+    await expect(createDatabaseRuntime(mysql, config)).rejects.toThrow('DEMO database identity');
+    expect(primary.pool.end).toHaveBeenCalledOnce();
+    expect(secondary.pool.end).toHaveBeenCalledOnce();
+  });
+
+  it('closes both pools when the DEMO connection is unavailable', async () => {
+    const config = resolveEnvironment(deployed('production', { ...demo, DEMO_SYNC_ENABLED: 'true' }));
+    const primary = mockMysql('railway');
+    const secondary = mockMysql('careerops_demo');
+    secondary.pool.getConnection.mockRejectedValue(new Error('DEMO unavailable'));
+    const mysql = {
+      createPool: vi.fn()
+        .mockReturnValueOnce(primary.pool)
+        .mockReturnValueOnce(secondary.pool)
+    };
+
+    await expect(createDatabaseRuntime(mysql, config)).rejects.toThrow('DEMO unavailable');
+    expect(primary.pool.end).toHaveBeenCalledOnce();
+    expect(secondary.pool.end).toHaveBeenCalledOnce();
   });
   it('creates no database pools in test mode and rejects attempted DB operations', async () => {
     const mysql = mockMysql();

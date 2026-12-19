@@ -1,7 +1,7 @@
 import { isSafeDevGrant } from "./devGrantValidation.js";
 
 export const DATABASE_NAMES = Object.freeze({
-  dev: 'careerops_dev', qa: 'careerops_qa', demo: 'careerops_demo', production: 'careerops'
+  dev: 'careerops_dev', qa: 'careerops_qa', demo: 'careerops_demo', production: 'railway'
 });
 const LOOPBACK = new Set(['127.0.0.1', '::1']);
 const nonempty = value => typeof value === 'string' && value.trim().length > 0;
@@ -56,6 +56,16 @@ export function resolveEnvironment(env) {
   if ((env.NODE_ENV?.trim().toLowerCase() === 'test' || env.VITEST === 'true') && appEnv !== 'test') {
     throw new Error('Test execution requires APP_ENV=test');
   }
+  if (env.DEMO_SYNC_ENABLED === 'true' && appEnv !== 'production') {
+    throw new Error('DEMO synchronization is permitted only in production');
+  }
+  if (appEnv === 'production' && (
+    !nonempty(env.SESSION_SECRET) ||
+    Buffer.byteLength(env.SESSION_SECRET.trim(), 'utf8') < 32 ||
+    new Set(env.SESSION_SECRET.trim()).size < 8
+  )) {
+    throw new Error('Production requires a strong configured SESSION_SECRET (at least 32 bytes; use a cryptographically random secret)');
+  }
   if (appEnv === 'test') {
     if (Object.keys(env).some(key => (databaseBinding(key) || railwayBinding(key)) && nonempty(env[key]))) {
       throw new Error('Database and deployment bindings are prohibited in test mode');
@@ -97,8 +107,37 @@ export function resolveEnvironment(env) {
     connectTimeout: 10000,
     ...(appEnv === 'dev' ? {} : { ssl: { rejectUnauthorized: false } })
   };
-  // Synchronization is absent from the selected DEV baseline; do not import it.
-  return Object.freeze({ appEnv, database, primary, secondary: null, demoSyncEnabled: false, buildCommitSha });
+  const demoSyncEnabled = appEnv === 'production' && env.DEMO_SYNC_ENABLED === 'true';
+  let secondary = null;
+
+  if (demoSyncEnabled) {
+    for (const key of ['DEMO_DB_HOST', 'DEMO_DB_USER', 'DEMO_DB_PASSWORD']) {
+      if (!nonempty(env[key])) throw new Error(`DEMO synchronization requires ${key}`);
+    }
+    if (env.DEMO_DB_NAME !== 'careerops_demo') {
+      throw new Error('DEMO synchronization requires careerops_demo');
+    }
+    if (env.DEMO_DB_PORT !== undefined && !/^[0-9]+$/.test(env.DEMO_DB_PORT)) {
+      throw new Error('Invalid DEMO_DB_PORT');
+    }
+    const demoPort = env.DEMO_DB_PORT === undefined ? 3306 : Number(env.DEMO_DB_PORT);
+    if (!Number.isInteger(demoPort) || demoPort < 1 || demoPort > 65535) {
+      throw new Error('Invalid DEMO_DB_PORT');
+    }
+    if (env.DEMO_DB_HOST === env.DB_HOST && demoPort === port && env.DEMO_DB_NAME === database) {
+      throw new Error('DEMO synchronization source and destination must differ');
+    }
+    secondary = {
+      host: env.DEMO_DB_HOST,
+      user: env.DEMO_DB_USER,
+      password: env.DEMO_DB_PASSWORD,
+      database: 'careerops_demo',
+      port: demoPort,
+      ssl: { rejectUnauthorized: false },
+      connectTimeout: 10000
+    };
+  }
+  return Object.freeze({ appEnv, database, primary, secondary, demoSyncEnabled, buildCommitSha });
 }
 
 export function assertDemoSyncAllowed(config) {
@@ -137,12 +176,39 @@ export async function createDatabaseRuntime(mysql, config) {
     return { pool: { query: unavailable, getConnection: unavailable }, demoPool: null };
   }
   const pool = mysql.createPool(config.primary);
+  let demoPool = null;
+
   try {
     await verifyPrimaryDatabase(pool, config);
-    const demoPool = null;
+
+    if (config.secondary) {
+      assertDemoSyncAllowed(config);
+
+      if (config.appEnv !== 'production' ||
+          config.database !== DATABASE_NAMES.production ||
+          config.secondary.database !== 'careerops_demo') {
+        throw new Error('DEMO synchronization requires authorized PROD and DEMO databases');
+      }
+
+      demoPool = mysql.createPool(config.secondary);
+      const connection = await demoPool.getConnection();
+
+      try {
+        const [rows] = await connection.query('SELECT DATABASE() AS db');
+        if (rows[0]?.db !== 'careerops_demo') {
+          throw new Error('DEMO database identity does not match careerops_demo');
+        }
+      } finally {
+        connection.release();
+      }
+    }
+
     return { pool, demoPool };
   } catch (error) {
-    await pool.end();
+    if (demoPool) {
+      try { await demoPool.end(); } catch { /* Preserve original error */ }
+    }
+    try { await pool.end(); } catch { /* Preserve original error */ }
     throw error;
   }
 }

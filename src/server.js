@@ -1,4 +1,14 @@
+import {extraSelect,extras,validateExtras,plans,refresh} from './followUpStore.js';
+import {today} from './followUp.js';
+
+import { normalizeIndustryPatch } from "./contactIndustry.js";
+import { ageAwaitingContacts } from "./contactWorkflowAging.js";
+import { INTERVIEW_STAGES, POSITION_STATUSES, normalizeWorkflowPatch, compatibilityStatusForCreate, legacyWorkflowDefaults } from './contactWorkflow.js';
+import { latestQualityGates, createQualityGateLoader } from './qualityGates.js';
+import { snapshotConfig, createReadOnlySnapshotPool, createSnapshotSource, fetchSnapshot, createGuestSnapshots, snapshotBusinessRead } from './demoSnapshot.js';
 import { loadEnvironment, resolveEnvironment, createDatabaseRuntime } from "./environment.js";
+import {mountFeedback} from '../employerFeedback.js';
+import {mountNetwork} from "../network.js";
 import { requireAdmin } from "./adminAccess.js";
 import { createSessionTrendHandler } from "./sessionTrend.js";
 import { Octokit } from "@octokit/rest";
@@ -16,24 +26,60 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-console.log("🔥 NEW BUILD VERSION LOADED");
+console.log("ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒâ€šÃ‚Â¥ NEW BUILD VERSION LOADED");
 
-console.log("🔥 LOADING SERVER FILE:", __filename);
+console.log("ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒâ€šÃ‚Â¥ LOADING SERVER FILE:", __filename);
 
 loadEnvironment(process.env, dotenv.config, path.resolve(__dirname, '..'));
 const environment = resolveEnvironment(process.env);
 const APP_ENV = environment.appEnv;
+const enhanced=process.env.FOLLOW_UP_ENABLED==='true' && !['demo','test'].includes(APP_ENV);
 const DB_NAME = environment.database;
 const COMMIT_SHA = environment.buildCommitSha;
 const IS_SANDBOX = APP_ENV === "demo";
+const entrySnapshotConfig = snapshotConfig(process.env, APP_ENV);
 const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
 
 const DEMO_MODE = String(process.env.DEMO_MODE).trim().toLowerCase() === "true";
+
+// Railway Git deployments supply RAILWAY_GIT_COMMIT_SHA; other builds must
+// inject BUILD_COMMIT_SHA from the checked-out revision.
+
+
+if (APP_ENV === "qa") {
+  if (DB_NAME !== "careerops_qa") {
+    throw new Error("QA requires DB_NAME=careerops_qa");
+  }
+
+  for (const name of ["DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "SESSION_SECRET"]) {
+    if (!process.env[name]?.trim()) {
+      throw new Error(`QA requires ${name}`);
+    }
+  }
+
+  if (!/^\d+$/.test(process.env.DB_PORT) || Number(process.env.DB_PORT) < 1 || Number(process.env.DB_PORT) > 65535) {
+    throw new Error("QA requires a valid DB_PORT");
+  }
+
+  if (
+    DEMO_MODE ||
+    process.env.NODE_ENV?.trim().toLowerCase() === "test"
+  ) {
+    throw new Error("QA cannot run with DEMO_MODE or NODE_ENV=test");
+  }
+
+  if (!/^[0-9a-f]{40}$/i.test(COMMIT_SHA || "")) {
+    throw new Error("QA requires a full Git commit SHA in RAILWAY_GIT_COMMIT_SHA or BUILD_COMMIT_SHA");
+  }
+}
 
 const ACTIVE_THRESHOLD_MINUTES = 1;
 const STALE_THRESHOLD_MINUTES = 5;
 
 const app = express();
+// Railway's HTTPS edge is the immediate proxy. Never trust an arbitrary chain.
+// Production ingress must reach this listener through that edge only.
+if (APP_ENV === "production" || (IS_SANDBOX && entrySnapshotConfig)) app.set("trust proxy", 1);
 
 app.use((req, res, next) => {
   console.log(`REQ ${req.method} ${req.url}`);
@@ -51,7 +97,35 @@ let inMemoryContactId = 1;
 
 console.log("Validated runtime", { environment: APP_ENV, database: DB_NAME });
 // Read-only identity/grant verification completes before accepting requests.
-const { pool } = await createDatabaseRuntime(mysql, environment);
+const { pool, demoPool } = await createDatabaseRuntime(mysql, environment);
+
+async function verifyDemoDatabase() {
+  const [rows] = await demoPool.query(
+    "SELECT DATABASE() AS db"
+  );
+
+  const actualDatabase = rows[0]?.db;
+  const expectedDatabase = process.env.DEMO_DB_NAME;
+
+  if (!actualDatabase || actualDatabase !== expectedDatabase) {
+    throw new Error(
+      `DEMO database safety check failed: expected ${expectedDatabase}, connected to ${actualDatabase}`
+    );
+  }
+
+  if (
+    process.env.DEMO_DB_HOST === process.env.DB_HOST &&
+    Number(process.env.DEMO_DB_PORT || 3306) ===
+      Number(process.env.DB_PORT || 3306) &&
+    process.env.DEMO_DB_NAME === DB_NAME
+  ) {
+    throw new Error(
+      "DEMO database safety check failed: LIVE and DEMO resolve to the same database"
+    );
+  }
+
+  console.log("DEMO DB VERIFIED:", actualDatabase);
+}
 
 app.use(cors());
 app.use(express.json());
@@ -64,7 +138,7 @@ app.get(/^\/src\/App\.js/, (req, res) => {
 
 app.get(/^\/src\/validateContact\.js/, (req, res) => {
   res.type("application/javascript");
-  res.sendFile(path.join(__dirname, "validateContact.js"));
+  res.sendFile("validateContact.js", {root:__dirname});
 });
 
 app.use(
@@ -86,28 +160,86 @@ app.use((req, res, next) => {
 
 app.use(
   session({
-    secret: process.env.SESSION_SECRET || "careerops-secret",
+    secret: APP_ENV === "production"
+      ? process.env.SESSION_SECRET
+      : process.env.SESSION_SECRET || "careerops-secret",
     resave: false,
     saveUninitialized: false,
     cookie: {
-      secure: false, // IMPORTANT for Railway (no HTTPS termination in Node)
+      secure: APP_ENV === "production" ? true : (IS_SANDBOX && entrySnapshotConfig ? "auto" : false),
+      sameSite: "lax",
+      ...(IS_SANDBOX && entrySnapshotConfig ? { maxAge: 60 * 60 * 1000 } : {}),
       httpOnly: true
     }
   })
 );
 
-function rejectDemoWrite(res, action = "This action") {
-    if (APP_ENV === "test" || (!IS_SANDBOX && !DEMO_MODE)) {
-        return false;
-    }
+const guestSnapshots = IS_SANDBOX && entrySnapshotConfig
+  ? createGuestSnapshots({ load: () => fetchSnapshot(entrySnapshotConfig) }) : null;
 
-    res.status(403).json({
-        success: false,
-        error: `${action} is disabled in the CareerOps Demo.`
-    });
-
-    return true;
+if (APP_ENV === 'production' && entrySnapshotConfig) {
+  const snapshotPool = await createReadOnlySnapshotPool(mysql, environment.primary, entrySnapshotConfig);
+  app.get('/internal/demo-snapshot', createSnapshotSource({ pool: snapshotPool, token: entrySnapshotConfig.token }));
 }
+if (guestSnapshots) {
+  let entryCredits = 10;
+  let lastEntryRefill = Date.now();
+  app.post('/api/demo-snapshot/session', async (req, res) => {
+    if (req.headers.origin && req.headers.origin !== req.protocol + '://' + req.get('host')) {
+      return res.status(403).json({ error: 'Same-origin entry required.' });
+    }
+    const now = Date.now();
+    entryCredits = Math.min(10, entryCredits + (now - lastEntryRefill) / 1000);
+    lastEntryRefill = now;
+    if (entryCredits < 1) return res.status(429).json({ error: 'Please wait before starting another view.' });
+    entryCredits--;
+    const oldId = req.sessionID;
+    try {
+      await new Promise((resolve, reject) => req.session.regenerate(error => error ? reject(error) : resolve()));
+      guestSnapshots.drop(oldId);
+      const snapshot = await guestSnapshots.enter(req.sessionID);
+      req.session.user = { id: 0, email: 'guest@careerops.com', full_name: 'Guest', role: 'guest' };
+      req.session.demoSnapshotExpiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+      res.setHeader('Cache-Control', 'no-store');
+      return res.json({ user: req.session.user, app_env: APP_ENV, snapshot: { capturedAt: snapshot.capturedAt } });
+    } catch {
+      return res.status(503).json({ error: 'A fresh LIVE view is unavailable. Please try again.' });
+    }
+  });
+  app.use((req, res, next) => {
+    const apiPath = req.path.toLowerCase().replace(/\/$/, '');
+    if (!/^\/api(?:\/|$)/i.test(req.path) || apiPath === '/api/auth/logout') return next();
+    res.setHeader('Cache-Control', 'no-store');
+    const snapshot = guestSnapshots.get(req.sessionID);
+    if (!snapshot) return res.status(401).json({ error: 'Your DEMO snapshot has ended. Continue as Guest to start a new view.' });
+    if (!['GET', 'HEAD'].includes(req.method) &&
+        !['/api/analytics/start', '/api/analytics/heartbeat'].includes(apiPath)) {
+      return res.status(403).json({ error: 'Business changes are disabled in DEMO.' });
+    }
+    req.demoSnapshot = snapshot;
+    return snapshotBusinessRead(req, res, next);
+  });
+}
+
+function rejectDemoWrite(res, action = "This action") {
+  // CI test runs use isolated in-memory data and must be allowed to seed fixtures.
+  if (isCIMode()) {
+    return false;
+  }
+
+  if (!IS_SANDBOX && !DEMO_MODE) {
+    return false;
+  }
+
+  res.status(403).json({
+    success: false,
+    error: `${action} is disabled in the CareerOps Demo.`
+  });
+
+  return true;
+}
+if(APP_ENV==='production'&&!DEMO_MODE) mountFeedback(app,pool,requireAdmin);
+mountNetwork(app,{pool,production:APP_ENV==="production" && !DEMO_MODE,demo:IS_SANDBOX,config:entrySnapshotConfig,requireAuth});
 
 function requireAuth(req, res, next) {
   console.log("requireAuth session user:", req.session.user);
@@ -132,6 +264,12 @@ function requireAuth(req, res, next) {
 }
 
 app.post("/api/auth/register", async (req, res) => {
+  // LIVE uses its existing owner account; public account creation is disabled.
+  if (APP_ENV === "production") {
+    return res.status(403).json({ error: "Registration is disabled in production." });
+  }
+  if (rejectDemoWrite(res, "Registration")) return;
+
   try {
     const { email, password, full_name } = req.body;
 
@@ -207,7 +345,7 @@ app.post("/api/auth/login", async (req, res) => {
 
     const [users] = await pool.query(
       `
-      SELECT id, email, full_name, password_hash
+      SELECT id, email, full_name, password_hash${APP_ENV === "dev" ? ", role" : ""}
       FROM users
       WHERE email = ?
       `,
@@ -226,6 +364,11 @@ app.post("/api/auth/login", async (req, res) => {
   return res.status(401).json({ error: "Invalid email or password." });
     }
 
+    if (APP_ENV === "dev" && !["admin", "user", "guest"].includes(user.role)) {
+      delete req.session.user;
+      return res.status(403).json({ error: "Invalid DEV account role." });
+    }
+
     await pool.query(
       `
       UPDATE users
@@ -239,7 +382,8 @@ app.post("/api/auth/login", async (req, res) => {
       id: user.id,
       email: user.email,
       full_name: user.full_name,
-      role: user.email === "b.r.lewis@outlook.com" ? "admin" : "guest"
+      role: APP_ENV === "dev" ? user.role
+        : user.email === "b.r.lewis@outlook.com" ? "admin" : "guest"
     };
 
     const acceptsHtml = (req.headers.accept || "").includes("text/html");
@@ -259,19 +403,23 @@ app.post("/api/auth/login", async (req, res) => {
 });
 
 app.post("/api/auth/logout", requireAuth, async (req, res) => {
+  guestSnapshots?.drop(req.sessionID);
   req.session.destroy((err) => {
     if (err) {
       console.error("Logout failed:", err);
       return res.status(500).json({ error: "Failed to log out." });
     }
 
-    res.clearCookie("connect.sid");
+    res.clearCookie("connect.sid", { secure: APP_ENV === "production" ? true : (IS_SANDBOX && entrySnapshotConfig ? "auto" : false),
+      sameSite: "lax",
+      ...(IS_SANDBOX && entrySnapshotConfig ? { maxAge: 60 * 60 * 1000 } : {}), httpOnly: true });
     res.json({ message: "Logout successful." });
   });
 });
 
 app.get("/version", (_req, res) => {
-  res.json({ app: "careerops-platform", environment: APP_ENV, commit: COMMIT_SHA });
+  res.json({ app: "careerops-platform", environment: APP_ENV, commit: COMMIT_SHA,
+    ...(guestSnapshots ? { demoEntrySnapshots: true } : {}) });
 });
 
 app.get("/health", (req, res) => {
@@ -296,7 +444,8 @@ app.get("/api/auth/me", requireAuth, async (req, res) => {
 
   res.json({
     user: req.session.user,
-    app_env: APP_ENV
+    app_env: APP_ENV,
+    follow_up_enabled: enhanced
   });
 });
 
@@ -334,10 +483,6 @@ app.get("/setup-db", requireAdmin, (_req, res) => {
   res.status(410).json({ error: "Database setup through HTTP is disabled." });
 });
 
-// The DEV baseline has no synchronization implementation. Never create a destination pool.
-app.post("/api/demo-refresh", requireAdmin, (_req, res) => {
-  res.status(403).json({ error: "Demo refresh is unavailable in this revision." });
-});
 
 app.get("/", (req, res) => {
   try {
@@ -368,7 +513,7 @@ app.get("/api/contacts", requireAuth, async (req, res) => {
 
 try {
   if (isCIMode()) {
-    console.log("CI GET /api/contacts RETURNING:", inMemoryContacts.length, inMemoryContacts);
+    console.log("CI GET /api/contacts RETURNING:", inMemoryContacts.length);
     return res.json(inMemoryContacts);
   }
 
@@ -380,6 +525,10 @@ try {
         company,
         role_level,
         role_type,
+        role_category,
+        hiring_stage,
+        position_status,
+        DATE_FORMAT(interview_date, '%Y-%m-%d') AS interview_date,
         location,
         comp_range,
         status,
@@ -391,61 +540,32 @@ try {
         address,
         website,
         notes,
-        industry
+        industry,
+        entered_by ${enhanced?', '+extraSelect:''}
       FROM recruiter_tracker
       ORDER BY id DESC
     `);
 
     console.log("GET /api/contacts ROW COUNT:", rows.length);
-    console.log("GET /api/contacts FIRST ROW:", rows[0]);
+    const visibleRows = IS_SANDBOX
+      ? rows.map(({ notes, ...contact }) => contact)
+      : rows;
 
-    return res.json(rows);
+    if(enhanced)res.set("X-Follow-Up","enabled");
+    return res.json(enhanced?await plans(pool,visibleRows):visibleRows);
   } catch (error) {
     console.error("GET /api/contacts failed:", error);
     return res.status(500).json({ error: "Failed to fetch contacts" });
   }
 });
 
+const getLatestGates=createQualityGateLoader(octokit,{cacheMs:process.env.GITHUB_TOKEN?60000:300000});
 app.get("/api/github/actions-summary", async (req, res) => {
   try {
-    const response =
-      await octokit.actions.listWorkflowRunsForRepo({
-        owner: "MIBoy54",
-        repo: "careerops-platform"
-      });
-
-    const latestByEnvironment = {};
-
-    for (const run of response.data.workflow_runs) {
-      const environment = mapBranchToEnvironment(run.head_branch);
-
-      if (!latestByEnvironment[environment]) {
-        latestByEnvironment[environment] = run;
-      }
-    }
-
-    const workflowRuns = Object.values(latestByEnvironment);
-
-    const formattedRuns = workflowRuns.map((run) => {
-      const started = new Date(run.run_started_at);
-      const completed = new Date(run.updated_at);
-
-      const durationMs = completed.getTime() - started.getTime();
-      const seconds = Math.floor(durationMs / 1000);
-
-      return {
-        environment: mapBranchToEnvironment(run.head_branch),
-        status: run.conclusion || "running",
-        workflow: run.display_title || run.name,
-        runNumber: run.run_number,
-        branch: run.head_branch,
-        commit: run.head_sha.substring(0, 7),
-        completedAt: run.updated_at,
-        duration: `${seconds}s`
-      };
-    });
-
-    res.json(formattedRuns);
+    res.setHeader('Cache-Control','no-store');
+    res.json(isCIMode()
+      ? await latestQualityGates({actions:{listWorkflowRuns:async()=>({data:{workflow_runs:[]}})}})
+      : await getLatestGates());
   } catch (error) {
     console.error("GitHub Actions Summary Failed:", {
       message: error.message,
@@ -491,10 +611,9 @@ app.get("/api/github/actions-summary", async (req, res) => {
 
     app.get("/api/reports/unemployment", requireAuth, async (req, res) => {
       try {
-        const isDemoSandbox = DEMO_MODE === true;
         const isAdmin = req.session?.user?.role === "admin";
 
-        if (isDemoSandbox && !isAdmin) {
+        if (IS_SANDBOX && !isAdmin) {
           return res.status(403).json({ error: "Read-only mode." });
         }
 
@@ -509,6 +628,9 @@ app.get("/api/github/actions-summary", async (req, res) => {
         company,
         role_level,
         role_type,
+        role_category,
+        hiring_stage,
+        position_status,
         location,
         comp_range,
         status,
@@ -531,7 +653,7 @@ app.get("/api/github/actions-summary", async (req, res) => {
           report_start: start,
           report_end: end,
           total_jobs_reported: rows.length,
-          jobs: rows
+          jobs: IS_SANDBOX ? rows.map(({ notes, ...contact }) => contact) : rows
         });
       } catch (error) {
         console.error("Unemployment report failed:", error);
@@ -550,6 +672,9 @@ app.get("/api/reports/unemployment/export", requireAuth, async (req, res) => {
         rt.company,
         rt.recruiter_name,
         rt.status,
+        rt.hiring_stage,
+        rt.position_status,
+        rt.role_category,
         rt.email,
         rt.phone
       FROM recruiter_tracker rt
@@ -560,7 +685,7 @@ app.get("/api/reports/unemployment/export", requireAuth, async (req, res) => {
     );
 
     // Convert to CSV
-    const headers = ["Date", "Company", "Recruiter", "Status", "Email", "Phone"];
+    const headers = ["Date", "Company", "Recruiter", "Previous Status", "Hiring Workflow", "Position Status", "Role Type", "Email", "Phone"];
     const csvRows = [
       headers.join(","),
       ...rows.map(r =>
@@ -569,6 +694,9 @@ app.get("/api/reports/unemployment/export", requireAuth, async (req, res) => {
           `"${r.company}"`,
           `"${r.recruiter_name}"`,
           r.status,
+          r.hiring_stage || "",
+          r.position_status || "",
+          r.role_category || "",
           r.email || "",
           r.phone || ""
         ].join(",")
@@ -623,6 +751,9 @@ app.get("/api/reports/unemployment/export", requireAuth, async (req, res) => {
         rt.company,
         rt.role_level,
         rt.role_type,
+        rt.role_category,
+        rt.hiring_stage,
+        rt.position_status,
         rt.location,
         rt.comp_range,
         rt.status,
@@ -642,9 +773,13 @@ app.get("/api/reports/unemployment/export", requireAuth, async (req, res) => {
           [reportId]
         );
 
+        const visibleEmployers = IS_SANDBOX
+          ? employerRows.map(({ notes, ...employer }) => employer)
+          : employerRows;
+
         res.json({
           ...report,
-          employers: employerRows
+          employers: visibleEmployers
         });
       } catch (error) {
         console.error("GET /api/reports/:id failed:", error);
@@ -662,6 +797,9 @@ app.get("/api/reports/unemployment/export", requireAuth, async (req, res) => {
           company,
           role_level,
           role_type,
+          role_category,
+          hiring_stage,
+          position_status,
           location,
           comp_range,
           status,
@@ -684,23 +822,26 @@ app.get("/api/reports/unemployment/export", requireAuth, async (req, res) => {
             "Date Contacted",
             "Recruiter Name",
             "Company",
-            "Role Level",
+            "Role",
+            "Previous Role Category",
             "Role Type",
+            "Hiring Workflow",
+            "Position Status",
             "Location",
             "Comp Range",
-            "Status",
+            "Previous Status",
             "Relationship Status",
             "Phone",
             "Email",
             "Address",
             "Website",
-            "Notes"
+            ...(IS_SANDBOX ? [] : ["Notes"])
           ].join(",");
 
           const csv = [
             headers,
             ...rows.map(row =>
-              Object.values(row)
+              Object.values(IS_SANDBOX ? (({ notes, ...publicContact }) => publicContact)(row) : row)
                 .map((value, index) => {
                   if (index === 1 && value) {
                     const d = new Date(value);
@@ -727,20 +868,18 @@ app.get("/api/reports/unemployment/export", requireAuth, async (req, res) => {
       });
 
 app.post("/api/contacts", requireAuth, async (req, res) => {
-    if (rejectDemoWrite(res)) return;
+  if (rejectDemoWrite(res)) return;
+  const industryPatch = normalizeIndustryPatch(req.body);
+  if (!industryPatch.valid) return res.status(400).json({ error: industryPatch.error });
+  req.body = { ...req.body, ...industryPatch.values };
+  const invalid=validateExtras(req.body);
+  if(invalid)return res.status(400).json({error:invalid});
+  const workflow=normalizeWorkflowPatch(req.body);
+  if(!workflow.valid)return res.status(400).json({error:workflow.errors.join(' ')});
+  req.body={...req.body,...legacyWorkflowDefaults(req.body),...workflow.values};
+
 
   try {
-
-    function isCIMode() {
-      return APP_ENV === "test";
-    }
-
-    // Demo/Sandbox is always read-only
-    if (DEMO_MODE && APP_ENV !== "test") {
-      return res.status(403).json({
-        error: "Save Contact is disabled in the CareerOps Demo."
-      });
-    }
 
     // CI shortcut (no database)
     if (isCIMode()) {
@@ -748,12 +887,16 @@ app.post("/api/contacts", requireAuth, async (req, res) => {
 
       const newContact = {
         id: inMemoryContactId++,
-        ...req.body
+        ...req.body,
+        status: compatibilityStatusForCreate(req.body)
       };
 
       inMemoryContacts.push(newContact);
 
-      console.log("CI POST /api/contacts AFTER:", inMemoryContacts.length, newContact);
+      console.log(
+        "CI POST /api/contacts AFTER:",
+        inMemoryContacts.length
+      );
 
       return res.status(201).json({
         message: "Contact created successfully",
@@ -769,6 +912,9 @@ app.post("/api/contacts", requireAuth, async (req, res) => {
       company,
       role_level,
       role_type,
+      role_category,
+      hiring_stage,
+      position_status,
       location,
       comp_range,
       status,
@@ -779,10 +925,10 @@ app.post("/api/contacts", requireAuth, async (req, res) => {
       email,
       address,
       website,
+      industry,
       notes
     } = req.body;
 
-    console.log("POST /api/contacts payload:", req.body);
 
     const [result] = await pool.query(
       `
@@ -792,6 +938,9 @@ app.post("/api/contacts", requireAuth, async (req, res) => {
         company,
         role_level,
         role_type,
+        role_category,
+        hiring_stage,
+        position_status,
         location,
         comp_range,
         status,
@@ -802,8 +951,12 @@ app.post("/api/contacts", requireAuth, async (req, res) => {
         email,
         address,
         website,
-        notes
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        industry,
+        notes,
+        stage_entered_at,
+        interview_date,
+        entered_by ${enhanced?', '+Object.keys(extras(req,true)).join(','):''}
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, IF(? IS NULL, NULL, UTC_TIMESTAMP()), ?, ? ${enhanced?Object.keys(extras(req,true)).map(()=>", ?").join(""):""})
       `,
       [
         date_contacted || null,
@@ -811,9 +964,12 @@ app.post("/api/contacts", requireAuth, async (req, res) => {
         company || null,
         role_level || null,
         role_type || null,
+        role_category || null,
+        hiring_stage || null,
+        position_status || null,
         location || null,
         comp_range || null,
-        status || null,
+        compatibilityStatusForCreate(req.body),
         relationship_status || null,
         reported_unemployment || "No",
         next_follow_up_date || null,
@@ -821,7 +977,12 @@ app.post("/api/contacts", requireAuth, async (req, res) => {
         email || null,
         address || null,
         website || null,
-        notes || null
+        industry || null,
+        notes || null,
+        hiring_stage || null,
+        req.body.interview_date ?? null,
+        workflow.values.entered_by ?? null,
+        ...(enhanced?Object.values(extras(req,true)):[])
       ]
     );
 
@@ -914,20 +1075,20 @@ app.post("/api/validation-runs/start", requireAdmin, async (req, res) => {
     });
 
 app.put("/api/contacts/:id", requireAuth, async (req, res) => {
-    if (rejectDemoWrite(res)) return;
+  if (rejectDemoWrite(res)) return;
+  const industryPatch = normalizeIndustryPatch(req.body);
+  if (!industryPatch.valid) return res.status(400).json({ error: industryPatch.error });
+  req.body = { ...req.body, ...industryPatch.values };
+  const invalid=validateExtras(req.body);
+  if(invalid)return res.status(400).json({error:invalid});
+  const workflow=normalizeWorkflowPatch(req.body);
+  if(!workflow.valid)return res.status(400).json({error:workflow.errors.join(' ')});
+  req.body={...req.body,...workflow.values};
+
 
   try {
-    const isDemoSandbox = DEMO_MODE === true;
-    const isAdmin = req.session?.user?.role === "admin";
-    function isCIMode() {
-  return APP_ENV === "test";
-}
 
-    if (DEMO_MODE && !isAdmin) {
-      return res.status(403).json({ error: "Read-only mode." });
-    }
-
-    // 👉 CI shortcut (no DB)
+    // ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸ÃƒÂ¢Ã¢â€šÂ¬Ã‹Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â° CI shortcut (no DB)
     if (isCIMode()) { 
       const id = Number(req.params.id);
       const index = inMemoryContacts.findIndex((c) => c.id === id);
@@ -936,8 +1097,8 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
         return res.status(404).json({ error: "Contact not found" });
       }
 
-      let finalReportedUnemployment = req.body.reported_unemployment || "No";
-      let finalDateReported = req.body.date_reported || null;
+      let finalReportedUnemployment = req.body.reported_unemployment ?? inMemoryContacts[index].reported_unemployment ?? "No";
+      let finalDateReported = req.body.date_reported ?? inMemoryContacts[index].date_reported ?? null;
 
       if (String(req.body.status || "").trim().toLowerCase() === "submitted") {
         finalReportedUnemployment = "Yes";
@@ -962,6 +1123,9 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
       company,
       role_level,
       role_type,
+      role_category,
+      hiring_stage,
+      position_status,
       location,
       comp_range,
       status,
@@ -972,6 +1136,7 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
       email,
       address,
       website,
+      industry,
       notes
     } = req.body;
     
@@ -980,7 +1145,7 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
       finalReportedUnemployment = "Yes";
     }
 
-    await pool.query(
+    const [saved]= await pool.query(
       `
         UPDATE recruiter_tracker
         SET
@@ -988,41 +1153,62 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
           recruiter_name = ?,
           company = ?,
           role_level = ?,
-          role_type = ?,
+          role_type = CASE WHEN ? THEN ? ELSE role_type END,
+          role_category = CASE WHEN ? THEN ? ELSE role_category END,
+          stage_entered_at = CASE WHEN ? AND NOT (hiring_stage <=> ?) THEN IF(? IS NULL, NULL, UTC_TIMESTAMP()) ELSE stage_entered_at END,
+          interview_date = CASE WHEN ? THEN ? WHEN ? AND NOT (hiring_stage <=> ?) THEN NULL ELSE interview_date END,
+          hiring_stage = CASE WHEN ? THEN ? ELSE hiring_stage END,
+          position_status = CASE WHEN ? THEN ? ELSE position_status END,
           location = ?,
           comp_range = ?,
-          status = ?,
+          status = CASE WHEN ? THEN ? ELSE status END,
           relationship_status = ?,
-          reported_to_unemployment = ?,
-          follow_up_date = ?,
+          reported_to_unemployment = CASE WHEN ? THEN ? ELSE reported_to_unemployment END,
+          follow_up_date = CASE WHEN ? THEN ? ELSE follow_up_date END,
           phone = ?,
           email = ?,
           address = ?,
           website = ?,
-          notes = ?
-        WHERE id = ?
+          industry = CASE WHEN ? THEN ? ELSE industry END,
+          notes = ?,
+          entered_by = CASE WHEN ? THEN ? ELSE entered_by END
+          ${enhanced?", "+Object.keys(extras(req)).map(k=>k+" = ?").join(", "):""}
+          ${enhanced&&req.body.log_follow_up==="yes"?", follow_up_count=follow_up_count+1,last_follow_up_date=?,expected_decision_date=NULL,follow_up_override=NULL":""}
+        WHERE id = ? ${enhanced&&req.body.workflow_version!=null?"AND workflow_version=?":""}
       `,
       [
         date_contacted || null,
         recruiter_name || null,
         company || null,
         role_level || null,
-        role_type || null,
+        Object.hasOwn(req.body,'role_type'), role_type || null,
+        Object.hasOwn(workflow.values,'role_category'), role_category ?? null,
+        Object.hasOwn(workflow.values,'hiring_stage'), hiring_stage ?? null, hiring_stage ?? null,
+        Object.hasOwn(workflow.values,'interview_date'), req.body.interview_date ?? null,
+        Object.hasOwn(workflow.values,'hiring_stage'), hiring_stage ?? null,
+        Object.hasOwn(workflow.values,'hiring_stage'), hiring_stage ?? null,
+        Object.hasOwn(workflow.values,'position_status'), position_status ?? null,
         location || null,
         comp_range || null,
-        status || null,
+        Object.hasOwn(req.body,'status'), status || null,
         relationship_status || null,
+        Object.hasOwn(req.body,'reported_unemployment') || String(status||'').trim().toLowerCase()==='submitted',
         finalReportedUnemployment,
-        next_follow_up_date || null,
+        Object.hasOwn(req.body,"next_follow_up_date"), next_follow_up_date || null,
         phone || null,
         email || null,
         address || null,
         website || null,
+        Object.hasOwn(req.body, "industry"), industry || null,
         notes || null,
-        id
+        Object.hasOwn(workflow.values, 'entered_by')&&!enhanced, workflow.values.entered_by ?? null,
+        ...(enhanced?Object.values(extras(req)):[]),
+        ...(enhanced&&req.body.log_follow_up==='yes'?[today()]:[]),
+        id,...(enhanced&&req.body.workflow_version!=null?[req.body.workflow_version]:[])
       ]
     );
 
+    if(enhanced&&!saved.affectedRows)return res.status(409).json({error:"Contact changed. Reload before saving."});
     res.json({ message: "Contact updated successfully" });
   } catch (error) {
     console.error("PUT /api/contacts/:id failed:", error);
@@ -1069,20 +1255,39 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
       }
     });
 
-app.delete("/api/contacts/:id", requireAuth, async (req, res) => {
-    if (rejectDemoWrite(res)) return;
+app.patch("/api/contacts/:id/interview-status", requireAdmin, async (req, res) => {
+  if (rejectDemoWrite(res)) return;
+  const { stage, previousStatus, status } = req.body;
+  if (!INTERVIEW_STAGES.includes(stage) || !POSITION_STATUSES.includes(status) ||
+      (previousStatus !== null && typeof previousStatus !== "string")) {
+    return res.status(400).json({ error: "Invalid interview status update" });
+  }
   try {
-    const isDemoSandbox = DEMO_MODE === true;
-    const isAdmin = req.session?.user?.role === "admin";
-    function isCIMode() {
-  return APP_ENV === "test";
-}
-
-    if (DEMO_MODE && !isAdmin) {
-      return res.status(403).json({ error: "Read-only mode." });
+    if (isCIMode()) {
+      const contact = inMemoryContacts.find(row => row.id === Number(req.params.id));
+      if (contact?.hiring_stage === stage && (contact.position_status ?? null) === previousStatus) {
+        contact.position_status = status;
+        return res.sendStatus(204);
+      }
+    } else {
+      const [result] = await pool.query("UPDATE recruiter_tracker SET position_status = ?"+(enhanced?",updated_by=?":"")+" WHERE id = ? AND hiring_stage = ? AND position_status <=> ?",
+        [status,...(enhanced?[extras(req).updated_by]:[]), req.params.id, stage, previousStatus]);
+      if (result.affectedRows) return res.sendStatus(204);
     }
+    return res.status(409).json({ error: "The contact changed. Reload and try again." });
+  } catch (error) {
+    console.error("Interview status update failed:", error.code);
+    return res.status(500).json({ error: "Could not update position status" });
+  }
+});
 
-    // 👉 CI shortcut (no DB)
+app.delete("/api/contacts/:id", requireAuth, async (req, res) => {
+  if (rejectDemoWrite(res)) return;
+
+  try {
+
+
+    // ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸ÃƒÂ¢Ã¢â€šÂ¬Ã‹Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â° CI shortcut (no DB)
     if (isCIMode()) {
       const id = Number(req.params.id);
       inMemoryContacts = inMemoryContacts.filter((c) => c.id !== id);
@@ -1145,16 +1350,349 @@ app.put("/api/validation-runs/:id/complete", requireAdmin, async (req, res) => {
       }
     });
 
-app.post("/api/reports", requireAuth, async (req, res) => {
-    if (rejectDemoWrite(res)) return;
-      const connection = await pool.getConnection();
+async function startDemoRefresh(triggerSource = "WEEKLY_REPORT") {
+  await verifyDemoDatabase();
+
+  const [result] = await pool.query(
+    `
+      INSERT INTO demo_refresh_history
+        (status, trigger_source)
+      VALUES
+        ('STARTED', ?)
+    `,
+    [triggerSource]
+  );
+
+  return result.insertId;
+}
+
+async function completeDemoRefresh(refreshId, rowsSynced = 0, notes = null) {
+  await pool.query(
+    `
+      UPDATE demo_refresh_history
+      SET
+        completed_at = NOW(),
+        status = 'COMPLETED',
+        rows_synced = ?,
+        notes = ?
+      WHERE id = ?
+    `,
+    [rowsSynced, notes, refreshId]
+  );
+}
+
+async function syncDemoRefreshHistory() {
+  await verifyDemoDatabase();
+
+  const [rows] = await pool.query(`
+    SELECT *
+    FROM demo_refresh_history
+    ORDER BY id
+  `);
+
+  const [fields] = await pool.query(`
+    SHOW COLUMNS FROM demo_refresh_history
+  `);
+
+  const historyFields = fields.map((field) => ({
+    name: field.Field
+  }));
+
+  const demoConnection = await demoPool.getConnection();
 
   try {
-    const isDemoSandbox = DEMO_MODE === true;
-    const isAdmin = req.session?.user?.role === "admin";
-    if (DEMO_MODE && !isAdmin) {
-      return res.status(403).json({ error: "Read-only mode." });
+    await demoConnection.beginTransaction();
+
+    await demoConnection.query("DELETE FROM demo_refresh_history");
+
+    const historyInsert = buildBulkInsert(
+      "demo_refresh_history",
+      historyFields,
+      rows
+    );
+
+    if (historyInsert) {
+      await demoConnection.query(
+        historyInsert.sql,
+        historyInsert.values
+      );
     }
+
+    await demoConnection.commit();
+  } catch (error) {
+    await demoConnection.rollback();
+    throw error;
+  } finally {
+    demoConnection.release();
+  }
+}
+
+async function failDemoRefresh(refreshId, notes = null) {
+  await pool.query(
+    `
+      UPDATE demo_refresh_history
+      SET
+        completed_at = NOW(),
+        status = 'FAILED',
+        notes = ?
+      WHERE id = ?
+    `,
+    [notes, refreshId]
+  );
+}
+
+function buildBulkInsert(tableName, fields, rows) {
+  if (!rows.length) {
+    return null;
+  }
+
+  const columns = fields
+    .map((field) => `\`${field.name}\``)
+    .join(", ");
+
+  const rowPlaceholder =
+    `(${fields.map(() => "?").join(", ")})`;
+
+  const placeholders =
+    rows.map(() => rowPlaceholder).join(", ");
+
+  const values = rows.flatMap((row) =>
+    fields.map((field) => row[field.name])
+  );
+
+  return {
+    sql: `
+      INSERT INTO \`${tableName}\`
+        (${columns})
+      VALUES
+        ${placeholders}
+    `,
+    values
+  };
+}
+
+async function syncLiveToDemo() {
+  await verifyDemoDatabase();
+
+  // Read the authoritative snapshot from LIVE first.
+  const [contacts, contactFields] =
+    await pool.query("SELECT * FROM recruiter_tracker");
+
+  const [reports, reportFields] =
+    await pool.query("SELECT * FROM weekly_reports");
+
+  const [reportContacts, reportContactFields] =
+    await pool.query("SELECT * FROM report_job_contacts");
+
+  const demoConnection = await demoPool.getConnection();
+
+  try {
+    await demoConnection.beginTransaction();
+
+    // Remove child records first to preserve referential integrity.
+    await demoConnection.query(
+      "DELETE FROM report_job_contacts"
+    );
+
+    await demoConnection.query(
+      "DELETE FROM weekly_reports"
+    );
+
+    await demoConnection.query(
+      "DELETE FROM recruiter_tracker"
+    );
+
+    // Copy parent/business data first.
+    const demoContacts = contacts.map((contact) => ({
+      ...contact,
+      notes: null
+    }));
+
+    const contactsInsert =
+      buildBulkInsert(
+        "recruiter_tracker",
+        contactFields,
+        demoContacts
+      );
+
+    if (contactsInsert) {
+      await demoConnection.query(
+        contactsInsert.sql,
+        contactsInsert.values
+      );
+    }
+
+    const reportsInsert =
+      buildBulkInsert(
+        "weekly_reports",
+        reportFields,
+        reports
+      );
+
+    if (reportsInsert) {
+      await demoConnection.query(
+        reportsInsert.sql,
+        reportsInsert.values
+      );
+    }
+
+    const reportContactsInsert =
+      buildBulkInsert(
+        "report_job_contacts",
+        reportContactFields,
+        reportContacts
+      );
+
+    if (reportContactsInsert) {
+      await demoConnection.query(
+        reportContactsInsert.sql,
+        reportContactsInsert.values
+      );
+    }
+
+    // Verify destination counts before COMMIT.
+    const [[demoContactCount]] =
+      await demoConnection.query(
+        "SELECT COUNT(*) AS count FROM recruiter_tracker"
+      );
+
+    const [[demoReportCount]] =
+      await demoConnection.query(
+        "SELECT COUNT(*) AS count FROM weekly_reports"
+      );
+
+    const [[demoReportContactCount]] =
+      await demoConnection.query(
+        "SELECT COUNT(*) AS count FROM report_job_contacts"
+      );
+
+    if (
+      demoContactCount.count !== contacts.length ||
+      demoReportCount.count !== reports.length ||
+      demoReportContactCount.count !== reportContacts.length
+    ) {
+      throw new Error(
+        "DEMO synchronization verification failed: destination row counts do not match LIVE."
+      );
+    }
+
+    await demoConnection.commit();
+
+    return (
+      contacts.length +
+      reports.length +
+      reportContacts.length
+    );
+  } catch (error) {
+    await demoConnection.rollback();
+    throw error;
+  } finally {
+    demoConnection.release();
+  }
+}
+app.post("/api/demo-refresh", requireAdmin, async (req, res) => {
+  if (APP_ENV !== "production" || !environment.demoSyncEnabled || !demoPool) {
+    return res.status(403).json({ error: "DEMO synchronization is not authorized." });
+  }
+  let refreshId = null;
+
+  try {
+    const isAdmin = req.session?.user?.role === "admin";
+
+    if (!isAdmin) {
+      return res.status(403).json({
+        error: "Admin access required."
+      });
+    }
+
+    if (IS_SANDBOX) {
+      return res.status(403).json({
+        error: "Demo refresh cannot be initiated from DEMO."
+      });
+    }
+
+    refreshId = await startDemoRefresh("MANUAL");
+
+    const rowsSynced = await syncLiveToDemo();
+
+    await completeDemoRefresh(
+      refreshId,
+      rowsSynced,
+      "Triggered manually by administrator"
+    );
+
+    await syncDemoRefreshHistory();
+
+    console.log(
+      `Manual Demo refresh completed: refreshId=${refreshId}, rowsSynced=${rowsSynced}`
+    );
+
+    return res.status(200).json({
+      message: "Demo refresh completed successfully",
+      refreshId,
+      rowsSynced
+    });
+  } catch (error) {
+    console.error("Manual Demo refresh failed:", error);
+
+    if (refreshId) {
+      try {
+        await failDemoRefresh(refreshId, error.message);
+      } catch (historyError) {
+        console.error(
+          "Failed to record Demo refresh failure:",
+          historyError
+        );
+      }
+    }
+
+    return res.status(500).json({
+      error: "Demo refresh failed"
+    });
+  }
+});
+
+app.get("/api/demo-refresh/latest", requireAuth, async (req, res) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT
+        id,
+        started_at,
+        completed_at,
+        status,
+        trigger_source,
+        rows_synced,
+        notes
+      FROM demo_refresh_history
+      WHERE status = 'COMPLETED'
+      ORDER BY completed_at DESC
+      LIMIT 1
+    `);
+
+    if (!rows.length) {
+      return res.json({
+        refresh: null
+      });
+    }
+
+    res.json({
+      refresh: rows[0]
+    });
+  } catch (error) {
+    console.error("Failed to retrieve latest demo refresh:", error);
+
+    res.status(500).json({
+      error: "Failed to retrieve latest demo refresh"
+    });
+  }
+});
+
+    app.post("/api/reports", requireAuth, async (req, res) => {
+  if (rejectDemoWrite(res)) return;
+
+  let connection;
+  try {
+    connection = await pool.getConnection();
 
         const { selectedIds = [] } = req.body;
         const uniqueIds = [...new Set(selectedIds.map(Number))];
@@ -1201,18 +1739,60 @@ app.post("/api/reports", requireAuth, async (req, res) => {
           uniqueIds
         );
 
-        await connection.commit();
+    await connection.commit();
+
+    let refreshId = null;
+
+if (APP_ENV === "production" && environment.demoSyncEnabled && demoPool) {
+    try {
+      refreshId = await startDemoRefresh("WEEKLY_REPORT");
+
+// Refresh the read-only DEMO business-data snapshot from LIVE.
+    const rowsSynced = await syncLiveToDemo();
+
+  await completeDemoRefresh(
+    refreshId,
+    rowsSynced,
+    `Triggered by weekly report ${reportId}`
+  );
+
+  await syncDemoRefreshHistory();
+
+  console.log(
+      `Demo refresh completed: refreshId=${refreshId}, reportId=${reportId}, rowsSynced=${rowsSynced}`
+    );
+  } catch (refreshError) {
+    console.error("Demo refresh trigger failed:", refreshError);
+
+    if (refreshId) {
+      try {
+        await failDemoRefresh(refreshId, refreshError.message);
+      } catch (historyError) {
+        console.error(
+          "Failed to record demo refresh failure:",
+          historyError
+        );
+      }
+    }
+  }
+}
 
         res.status(201).json({
           message: "Weekly report generated successfully",
           reportId
         });
       } catch (error) {
-        await connection.rollback();
+        if (connection) {
+          try {
+            await connection.rollback();
+          } catch (rollbackError) {
+            console.error("Weekly report rollback failed:", rollbackError);
+          }
+        }
         console.error("POST /api/reports failed:", error);
         res.status(500).json({ error: "Failed to generate weekly report" });
       } finally {
-        connection.release();
+        if (connection) connection.release();
       }
     });
 
@@ -1411,6 +1991,9 @@ app.post("/api/reports", requireAuth, async (req, res) => {
         company,
         role_level,
         role_type,
+        role_category,
+        hiring_stage,
+        position_status,
         location,
         comp_range,
         status,
@@ -1419,6 +2002,7 @@ app.post("/api/reports", requireAuth, async (req, res) => {
         email,
         address,
         website,
+        industry,
         notes
       FROM recruiter_tracker
       WHERE TRIM(company) = TRIM(?)
@@ -1432,9 +2016,8 @@ app.post("/api/reports", requireAuth, async (req, res) => {
           return res.status(404).json({ error: "No company record found." });
         }
 
-        console.log("Company details returned:", rows[0]);
-
-        res.json(rows[0]);
+        const { notes, ...publicContact } = rows[0];
+        res.json(IS_SANDBOX ? publicContact : rows[0]);
       } catch (error) {
         console.error("GET /api/companies/details failed:", error);
         res.status(500).json({ error: "Failed to fetch company details." });
@@ -1470,7 +2053,7 @@ app.get("/debug-src", requireAdmin, async (req, res) => {
 });
 
 app.get("/env-check", requireAdmin, (_req, res) => {
-  res.json({ app_env: APP_ENV, database: DB_NAME, demo_sync_enabled: false });
+  res.json({ app_env: APP_ENV, database: DB_NAME, demo_sync_enabled: environment.demoSyncEnabled });
 });
 
 app.use((req, res) => {
@@ -1483,5 +2066,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const bindHost = APP_ENV === "dev" || APP_ENV === "test" ? "127.0.0.1" : "0.0.0.0";
   app.listen(PORT, bindHost, () => {
     console.log(`Server running on port ${PORT}`);
+    if (APP_ENV === "production" && (enhanced||process.env.CONTACT_GHOSTING_ENABLED === "true")) {
+      const ageContacts = () => (enhanced?refresh(pool):ageAwaitingContacts(pool))
+        .catch(error => console.error("Contact aging failed:", error.code));
+      void ageContacts();
+      setInterval(ageContacts, 60 * 60 * 1000).unref();
+    }
   });
 }

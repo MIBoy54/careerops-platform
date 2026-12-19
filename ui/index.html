@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CareerOps Platform</title>
-  <link rel="stylesheet" href="/src/styles/app.css" />
+  <link rel="stylesheet" href="/src/App.css?v=dashboard16" />
 </head>
 
 <body>
@@ -26,6 +26,8 @@
 </button>
         <button type="button" data-target="detailViewerSection">Detail Viewer</button>
         <button type="button" data-target="weeklyReportHistorySection">Weekly Report History</button>
+        <button type="button" data-target="recruiterDirectory">Featured Recruiters</button>
+        <button type="button" data-target="talentDirectory">Talent Network</button>
         <button type="button" id="documentationBtn">Documentation</button>
       </nav>
 
@@ -39,7 +41,7 @@
       </header>
 
 <script>console.log("MAIN HTML SCRIPT LOADED");</script>
-<script type="module" src="/src/app.js?v=9"></script>
+<script type="module" src="/src/app.js?v=dashboard16"></script>
 
 <section id="telemetrySection" class="careerops-section">
   <div class="page">
@@ -96,7 +98,8 @@
 </div>
 
 <div class="validation-summary">
-  <h3>Quality Gate History</h3>
+  <h3>Latest Quality Gates</h3>
+  <p id="qualityGateCheckedAt" class="quality-run-meta"></p>
 
   <div class="validation-actions" style="display:none;">
     <button id="startValidationRunBtn" type="button">Start Validation Run</button>
@@ -129,33 +132,57 @@
       </div>
 </section>
 
+<section id="recruiterDirectory" class="careerops-section" data-network="recruiters"><h2>Featured Recruiters</h2><div class="network-body"></div></section>
+<section id="talentDirectory" class="careerops-section" data-network="talent"><h2>Talent Network</h2><div class="network-body"></div></section>
 <section id="dashboardSection" class="careerops-section">
   <p class="page-kicker">CareerOps Platform</p>
-  <h1>Dashboard</h1>
+  <div class="dashHead"><div><h1>Dashboard</h1><small>Search started · <time datetime="2026-02-10">10 Feb 2026</time></small></div>
+    <span id="dashUpdated" role="status">Loading dashboard…</span></div>
+  <div id="careerDash"></div>
+  <dialog id="dashRecords" aria-labelledby="dashRecordTitle"></dialog>
 
-<div class="dashboard-kpi-row">
+  <div class="dashboard-kpi-row">
   <div class="dashboard-kpi">
-      <span id="dashboardKpiTotal">0</span>
-      <span class="kpi-label">Total</span>
+    <span id="dashboardKpiTotal">0</span>
+    <label>Total</label>
   </div>
 
   <div class="dashboard-kpi">
-      <span id="dashboardKpiActive">0</span>
-      <span class="kpi-label">Active</span>
+    <span id="dashboardKpiActive">0</span>
+    <label>Active</label>
   </div>
 
   <div class="dashboard-kpi">
-      <span id="dashboardKpiInterviews">0</span>
-      <span class="kpi-label">Interviews</span>
+    <span id="dashboardKpiInterviews">0</span>
+    <label>Interviews</label>
   </div>
 
   <div class="dashboard-kpi">
-      <span id="dashboardKpiInterviewRate">0%</span>
-      <span class="kpi-label">Interview Rate</span>
+    <span id="dashboardKpiInterviewRate">0%</span>
+    <label>Interview Rate</label>
   </div>
 </div>
-  
-<div class="dashboard-grid">
+<div id="dashboardDemoSnapshotStatus" class="dashboard-refresh-status" hidden>
+  <strong id="dashboardDemoRefreshLabel">Your DEMO snapshot:</strong>
+  <span id="dashboardDemoRefreshTime"></span>
+  <span id="dashboardDemoRefreshDetails"> · Protected LIVE data at your time of entry</span>
+</div>
+<hr>
+  <div class="dashboard-grid">
+
+
+    <div class="dashboard-card">
+      <h2>Career Health</h2>
+      <p>Interview Rate: <span id="dashboardInterviewRate">0%</span></p>
+    </div>
+
+    <div class="dashboard-card">
+      <h2>Relationship Health</h2>
+      <p>Warm: <span id="dashboardWarm">0</span></p>
+      <p>Active: <span id="dashboardActive">0</span></p>
+      <p>Cold: <span id="dashboardCold">0</span></p>
+      <p>Inactive: <span id="dashboardInactive">0</span></p>
+    </div>
 
     <div class="dashboard-card">
       <h2>Opportunity Level</h2>
@@ -187,11 +214,7 @@
     <div class="dashboard-card">
         <h3>Industry Mix</h3>
 
-        <p>Healthcare: <span id="dashboardHealthcare">0</span></p>
-        <p>Financial: <span id="dashboardFinancial">0</span></p>
-        <p>SaaS: <span id="dashboardSaas">0</span></p>
-        <p>Government: <span id="dashboardGovernment">0</span></p>
-        <p>Other: <span id="dashboardOther">0</span></p>
+        <div id="industryMixList"></div>
     </div>
 
     <div class="dashboard-card">
@@ -206,82 +229,26 @@
         <p>LinkedIn Status: Active ✓</p>
         <p>Weekly Report: Current ✓</p>
         <p>Applications Reported: ✓</p>
-        <p>Open Interviews: 9</p>
+        <p>Open Interviews: <span id="dashboardOpenInterviews">0</span></p>
     </div>
 
-<div class="dashboard-card hiring-funnel-card">
-
-
-<h2>Hiring Funnel</h2>
-
-<div class="funnel-stage">
-    <span>Total Opportunities</span>
-    <strong id="dashboardFunnelTotal">0</strong>
+    <div class="dashboard-card">
+  <h2>Funnel</h2>
+    <p>Total Opportunities: <span id="dashboardFunnelTotal">0</span></p>
+    <p>Applied / Submitted: <span id="dashboardFunnelApplied">0</span></p>
+    <p>Interviewing: <span id="dashboardFunnelInterviewing">0</span></p>
+    <p>Interview Rate: <span id="dashboardFunnelInterviewRate">0%</span></p>
+    <p>Offers: <span id="dashboardFunnelOffers">0</span></p>
+    <p>Offer Rate: <span id="dashboardFunnelOfferRate">0%</span></p>
+    <p>Legacy accepted: <span id="dashboardFunnelAccepted">0</span></p>
 </div>
-
-<div class="funnel-arrow"></div>
-
-<div class="funnel-stage">
-    <span>Active Applications</span>
-    <strong id="dashboardFunnelActive">0</strong>
-</div>
-
-<div class="funnel-arrow"></div>
-
-<div class="funnel-stage">
-    <span>Interviewing</span>
-    <strong id="dashboardFunnelInterviewing">0</strong>
-</div>
-
-<div class="funnel-arrow"></div>
-
-<div class="funnel-stage">
-    <span>Awaiting Decision</span>
-    <strong id="dashboardFunnelAwaiting">0</strong>
-</div>
-
-<div class="funnel-arrow"></div>
-
-<div class="funnel-stage">
-    <span>Offers</span>
-    <strong id="dashboardFunnelOffers">0</strong>
-</div>
-
-<div class="funnel-arrow"></div>
-
-<div class="funnel-stage">
-    <span>Accepted</span>
-    <strong id="dashboardFunnelAccepted">0</strong>
-</div>
-
-<div class="funnel-section-title">Outcomes</div>
-
-<div class="funnel-exits">
-    <div>
-        <span>Rejected</span>
-        <strong id="dashboardRejected">0</strong>
-    </div>
-    <div>
-        <span>Closed</span>
-        <strong id="dashboardClosed">0</strong>
-    </div>
-    <div>
-        <span>Withdrawn</span>
-        <strong id="dashboardWithdrawn">0</strong>
-    </div>
-    <div>
-        <span>Ghosted</span>
-        <strong id="dashboardGhosted">0</strong>
-    </div>
-</div>
-
-</div> <!-- End Hiring Funnel Card -->
 
 <div class="dashboard-card">
   <h2>Activity</h2>
   <p>Last 7 Days: <span id="dashboardLast7Days">0</span></p>
   <p>Last 30 Days: <span id="dashboardLast30Days">0</span></p>
   <p>Follow-Ups Due: <span id="dashboardFollowUpsDue">0</span></p>
+  <div id="followQueue"></div>
 </div>
 
 <div class="dashboard-card">
@@ -315,37 +282,33 @@
           <div class="field">
             <label for="company">Company / Agency *</label>
             <div class="autocomplete">
-              <input id="company" name="company" type="text" autocomplete="off" />
-              <div id="companySuggestions" class="suggestions"></div>
+              <input
+              id="company"
+              name="company"
+              type="text"
+              autocomplete="off"
+              placeholder="Search or enter a company name"
+              role="combobox" aria-autocomplete="list" aria-controls="companySuggestions"
+              aria-expanded="false" aria-describedby="companyHint companySearchStatus"
+            />
+              <small id="companyHint">Type at least 2 characters to search saved contacts.</small>
+              <div id="companySuggestions" class="suggestions" role="listbox" aria-label="Matching employer contacts"></div>
+              <div id="companySearchStatus" class="company-search-status" role="status" aria-live="polite"></div>
             </div>
           </div>
 
           <div class="field">
-            <label for="role_level">Level</label>
-            <select id="role_level" name="role_level">
-              <option value="">-- Select Level --</option>
-              <option value="Executive">Executive</option>
-              <option value="Director">Director</option>
-              <option value="Senior Manager">Senior Manager</option>
-              <option value="Manager">Manager</option>
-              <option value="Lead">Lead</option>
-              <option value="Consultant">Consultant</option>
-              <option value="Senior QA Engineer">Senior QA Engineer</option>
-              <option value="QA Engineer">QA Engineer</option>
-              <option value="Test Engineer">Test Engineer</option>
-            </select>
+            <label for="role_level">Role</label>
+            <input id="role_level" name="role_level" type="text" />
           </div>
 
           <div class="field">
-            <label for="role_type">Role Type</label>
-            <select id="role_type" name="role_type">
-              <option value="">-- Select Role Type --</option>
+            <label for="role_category">Role Type</label>
+            <select id="role_category" name="role_category">
+              <option value="">-- Not classified --</option>
+              <option value="Consultant">Consultant</option>
+              <option value="Individual Contributor">Individual Contributor</option>
               <option value="Leadership">Leadership</option>
-              <option value="QE Transformation">QE Transformation</option>
-              <option value="QA Operations">QA Operations</option>
-              <option value="DevOps Platform">DevOps Platform</option>
-              <option value="Healthcare Tech">Healthcare Tech</option>
-              <option value="AI / Data Platforms">AI / Data Platforms</option>
             </select>
           </div>
 
@@ -355,23 +318,48 @@
           </div>
 
           <div class="field">
+            <label for="hiring_stage">Hiring Workflow</label>
+            <select id="hiring_stage" name="hiring_stage">
+              <option value="">-- Not classified --</option><option value="Applied" selected>Applied</option>
+<option value="Submitted">Submitted</option>
+<option value="AI / Automated Screening">AI / Automated Screening</option>
+<option value="Recruiter Interview">Recruiter Interview</option>
+<option value="HR Interview">HR Interview</option>
+<option value="Technical Assessment">Technical Assessment</option>
+<option value="1st Interview">1st Interview</option>
+<option value="2nd Interview">2nd Interview</option>
+<option value="3rd Interview">3rd Interview</option>
+<option value="Final Interview">Hiring Interview</option>
+<option value="Offer Letter">Offer Letter</option></select>
+          </div>
+          <div class="field" id="interviewDateField" hidden>
+            <label for="interview_date">Interview Date</label>
+            <input id="interview_date" name="interview_date" type="date" aria-describedby="interviewDateHint" />
+            <small id="interviewDateHint">Enter the date the interview took place for this stage. Leave blank if unknown.</small>
+          </div>
+          <div class="field">
             <label for="comp_range">Comp Range</label>
             <input type="text" id="comp_range" name="comp_range">
           </div>
 
           <div class="field">
-            <label for="status">Status *</label>
-            <select id="status" name="status">
-              <option value="">-- Select Status --</option>
-              <option value="Applied">Applied</option>
-              <option value="Submitted">Submitted</option>
-              <option value="Interviewing">Interviewing</option>
-              <option value="Awaiting decision">Awaiting decision</option>
-              <option value="On hold">On hold</option>
-              <option value="Offer">Offer</option>
-              <option value="Rejected">Rejected</option>
-              <option value="Closed">Closed</option>
-            </select>
+            <label for="position_status">Position Status</label>
+            <select id="position_status" name="position_status">
+              <option value="">-- Not classified --</option>
+<option value="Accepted">Accepted</option>
+<option value="Awaiting Decision" selected>Awaiting Decision</option>
+<option value="Closed">Closed</option>
+<option value="Ghosted">Ghosted</option>
+<option value="Hired">Hired</option>
+<option value="On-hold">On-hold</option>
+<option value="Position Filled">Position Filled</option>
+<option value="Position Canceled">Position Canceled</option>
+<option value="Withdrawn">Withdrawn</option>
+<option value="Offer Received">Offer Received</option>
+<option value="Offer Declined">Offer Declined</option>
+<option value="Offer Rescinded">Offer Rescinded</option>
+<option value="Offer Accepted">Offer Accepted</option>
+<option value="Rejected">Rejected</option></select>
           </div>
 
           <div class="field">
@@ -403,8 +391,24 @@
             <label for="website">Website</label>
             <input id="website" name="website" type="text" />
           </div>
+          <div class="field">
+            <label for="industry">Industry</label>
+            <input id="industry" name="industry" type="text" list="industryOptions"
+              maxlength="100" placeholder="Select or enter an industry" />
+            <datalist id="industryOptions"></datalist>
+          </div>
+          <div class="field">
+            <label for="entered_by">Entered By</label>
+            <select id="entered_by" name="entered_by">
+              <option value="">Not recorded</option>
+              <option value="Bruce" selected>Bruce</option>
+              <option value="Dot">Dot</option>
+<option value="Gabe">Gabe</option>
+            </select>
+          </div>
         </div>
 
+        <p id="legacyWorkflowContext" class="workflow-legacy" role="note"></p>
         <div class="field full-width">
           <label for="notes">Notes</label>
           <textarea id="notes" name="notes" rows="5"></textarea>
@@ -426,32 +430,23 @@
     <div class="card">
       <h2>Contact Status</h2>
 
-      <p>
-        Totals |
-        Applied/Submitted - <span id="appliedSubmittedTotal">0</span> |
-        Interviewing - <span id="interviewingTotal">0</span> |
-        Rejected/Closed - <span id="rejectedClosedTotal">0</span> |
-        Reported - <span id="reportedTotal">0</span>
-      </p>
-
+      <div id="contactTotals"></div>
       <p id="selectionCount">Selected for Weekly Report: 0 of 4</p>
-
-      <label for="statusFilter"><strong>Search by Status:</strong></label>
-      <select id="statusFilter">
-          <option value="all">All</option>
-          <option value="appliedSubmitted">Applied/Submitted</option>
-          <option value="interviewing">Interviewing</option>
-          <option value="rejectedClosed">Rejected/Closed</option>
-      </select>
-
+      <div class="contact-filters">
+        <div><label for="stageFilter">Hiring stage</label><select id="stageFilter"><option value="all">All</option></select></div>
+        <div><label for="positionFilter">Position status</label><select id="positionFilter"><option value="all">All</option></select></div>
+        <div><label for="reportingFilter">Reporting</label><select id="reportingFilter"><option value="all">All</option></select></div>
+      </div>
+      <p id="contactVisibleCount" role="status" aria-live="polite"></p>
       <table id="contactsTable">
         <thead>
           <tr>
             <th>Select</th>
-            <th id="sortDateHeader" style="cursor: pointer;">Date ↕</th>
-            <th id="sortCompanyHeader" style="cursor: pointer;">Company ↕</th>
-            <th>Status</th>
-            <th>Reported</th>
+            <th id="sortDateHeader" aria-sort="none"><button type="button" class="sort-button" data-sort="date_contacted">Date<span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th id="sortCompanyHeader" aria-sort="none"><button type="button" class="sort-button" data-sort="company">Company<span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th id="sortStageHeader" aria-sort="none"><button type="button" class="sort-button" data-sort="stage">Hiring Stage<span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th id="sortPositionHeader" aria-sort="none"><button type="button" class="sort-button" data-sort="position">Position Status<span class="sort-indicator" aria-hidden="true"></span></button></th>
+            <th id="sortReportedHeader" aria-sort="none"><button type="button" class="sort-button" data-sort="reported">Reported<span class="sort-indicator" aria-hidden="true"></span></button></th>
             <th>Actions</th>
           </tr>
         </thead>
@@ -478,7 +473,7 @@
 
       <div class="report-actions">
         <div class="report-warning">
-          ⚠️ Once "Generate Weekly Report" is selected, selected companies will be marked as reported and removed from the active list.
+          ⚠️ Once "Generate Weekly Report" is selected, selected companies will be marked as reported. Use the Reporting filter to view reported or unreported records.
         </div>
 
         <div class="report-button-row">
@@ -538,5 +533,15 @@
 </section>
   </main>
 </div>
+  <dialog id="interviewResults" aria-labelledby="interviewResultsTitle">
+    <h2 id="interviewResultsTitle"></h2>
+    <p id="resultsSortHelp">Click a heading to make it the primary sort. Shift-click to add or reverse a secondary sort.</p>
+    <p role="status"></p>
+    <table>
+      <thead><tr><th scope="col" id="resultsPositionHeader"><button type="button" data-results-sort="position_status" data-sort-label="Position Status">Position Status</button></th><th scope="col" id="resultsRelationshipHeader" hidden><button type="button" data-results-sort="relationship_status" data-sort-label="Relationship Status">Relationship Status</button></th><th scope="col" id="resultsDateHeader"><button type="button" data-results-sort="date" data-sort-label="Date">Interview Date</button></th><th scope="col" id="resultsCompanyHeader"><button type="button" data-results-sort="company" data-sort-label="Company">Company</button></th><th scope="col" id="interviewEditHeader" hidden>Contact</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <form method="dialog"><button type="submit">Close</button></form>
+  </dialog>
 </body>
 </html>

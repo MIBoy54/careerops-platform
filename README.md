@@ -1,476 +1,262 @@
-<h1 align="center">CareerOps</h1>
-<h3 align="center"><i>A Career Operating System that applies quality engineering principles to professional career management.</i></h3>
-<hr>
-
-<h2>Why CareerOps Exists</h2>
-<p>
-Technology professionals use disciplined processes, measurable metrics, and continuous improvement to deliver complex software systems.
-Yet many manage their own careers through disconnected tools, inconsistent workflows, and intuition rather than operational discipline.
-</p>
-<hr>
-
-<h2>Overview</h2>
-<p>
-CareerOps transforms career management from a reactive process into a measurable operating system.
-</p>
-<ul>
-<li>Opportunity management</li>
-<li>Recruiter relationships</li>
-<li>Interview workflows</li>
-<li>Compliance tracking</li>
-<li>Career analytics</li>
-<li>Continuous improvement</li>
-</ul>
-<p>
-The system is built around a CI-first architecture where validation occurs automatically through GitHub Actions.
-</p>
-<hr>
-
-<h2>Mission</h2>
-
-<p>
-Help professionals manage their careers with the same operational discipline used to deliver successful technology programs.
-</p>
-
-<hr>
-
-<h2>Vision</h2>
-
-<p>
-Transform career management from a reactive job search process into a measurable operating system built on quality engineering principles.
-</p>
-
-<hr>
-
-<h2>Guiding Philosophy</h2>
-
-<blockquote>
-Operational excellence is not domain-specific.
-<br><br>
-The same principles used to engineer reliable software systems can be applied to managing professional careers.
-</blockquote>
-<hr>
-
-<h2>Platform Ecosystem</h2>
-
-<p>
-The CareerOps ecosystem applies Quality Engineering principles across career management, software delivery, and technology decision-making.
-</p>
-
-<table>
-  <tr>
-    <th>Initiative</th>
-    <th>Purpose</th>
-  </tr>
-  <tr>
-    <td><b>CareerOps</b></td>
-    <td>
-    Applies Quality Engineering principles to professional career management.
-    </td>
-  </tr>
-  <tr>
-    <td><b>QualityOps</b></td>
-    <td>Defines the operating model for engineering quality throughout the software development lifecycle.</td>
-  </tr>
-  <tr>
-    <td><b>Athena</b></td>
-    <td>Provides intelligence and decision support through AI-enabled quality insights.</td>
-  </tr>
-  <tr>
-    <td><b>Automation Architecture Lab</b></td>
-    <td>Evaluates enabling engineering patterns, modernization strategies, and automation architecture decisions.</td>
-  </tr>
-</table>
-<hr>
-
-<h2>🗺️ Roadmap</h2>
-<p>CareerOps is being developed incrementally to demonstrate how Quality Engineering principles can be applied beyond software delivery into professional career management.</p>
-<table>
-  <tr>
-    <th><b>Phase</b></th>
-    <th><b>Status</b></th>
-    <th><b>Objective</b></th>
-  </tr>
-  <tr>
-    <td>✅ Phase 1</td>
-    <td>Completed</td>
-    <td>Opportunity management, recruiter workflows, reporting, CI/CD validation</td>
-  </tr>
-  <tr>
-    <td>🚧 Phase 2</td>
-    <td>In Progress</td>
-    <td>Recruiter Relationship Management and Career CRM</td>
-    <tr>
-      <td>📋 Phase 3</td>
-      <td>Planned</td>
-      <td>Candidate Management and referral workflows</td>
-    </tr>
-  <tr>
-    <td>📋 Phase 4</td>
-    <td>Planned</td>
-    <td>Community networking and relationship analytics</td>
-  </tr>
-  <tr>
-    <td>📋 Phase 5</td>
-    <td>Vision</td>
-    <td>AI-assisted career intelligence through Athena integration</td>
-  </tr>
-  </tr>
-</table>
-<hr>
-
-<h3>Key Deliverables</h3>
-
-<table>
-  <tr>
-    <th>Release</th>
-    <th>Capabilities</th>
-  </tr>
-
-  <tr>
-    <td>CareerOps 1.0</td>
-    <td>
-      Employer management<br>
-      Opportunity tracking<br>
-      Weekly reporting<br>
-      CI/CD validation
-    </td>
-  </tr>
-
-  <tr>
-    <td>CareerOps 2.0</td>
-    <td>
-      Recruiter CRM<br>
-      Recruiter analytics<br>
-      Relationship scoring
-    </td>
-  </tr>
-
-  <tr>
-    <td>CareerOps 3.0</td>
-    <td>
-      Candidate management<br>
-      Referral workflows<br>
-      Community networking
-    </td>
-  </tr>
-
-  <tr>
-    <td>CareerOps 4.0</td>
-    <td>
-      Relationship analytics<br>
-      Opportunity sharing<br>
-      Executive dashboards
-    </td>
-  </tr>
-
-  <tr>
-    <td>CareerOps 5.0</td>
-    <td>
-      Athena integration<br>
-      AI recommendations<br>
-      Career intelligence
-    </td>
-  </tr>
-</table>
-
-<hr>
-
-<h2>Ecosystem Architecture</h2>
-
-<p>
-CareerOps is evolving into a relationship-driven platform that connects professionals, recruiters, employers, and AI-assisted decision support through a unified operational model.
-</p>
-
-<pre>
-CareerOps
-     │
-     ▼
-Recruiters ─────────► Employers
-     │                    │
-     ▼                    ▼
- Opportunities ─────► Interviews
-     │
-     ▼
- Candidates
-
-QualityOps ─────► Athena
-      ▲
-      │
-Automation Architecture Lab
-</pre>
-
-<p>
-Each initiative serves a distinct purpose while contributing to a larger ecosystem:
-</p>
-
-<ul>
-  <li><b>CareerOps</b> – Career Operating System and relationship management platform.</li>
-  <li><b>QualityOps</b> – Operating model for engineering quality across the SDLC.</li>
-  <li><b>Athena</b> – AI-powered Quality Intelligence Advisor providing decision support.</li>
-  <li><b>Automation Architecture Lab</b> – Research platform evaluating automation architectures and modernization strategies.</li>
-</ul>
-<hr>
-
-<h2>Technical Implementation</h2>
-
-<p>
-CareerOps serves as a reference implementation of Quality Engineering principles through CI/CD automation, validation architecture, observability, and governance.
-</p>
-
-<p>
-The platform demonstrates a shift from <b>test execution</b> to <b>quality system design</b>:
-</p>
-
-<ul>
-  <li>Quality is enforced through CI/CD pipelines</li>
-  <li>Validation is embedded across system layers</li>
-  <li>Execution is observable and measurable</li>
-  <li>Risk is surfaced early through structured quality gates</li>
-</ul>
-
-<hr>
-
-<h2>Quality System Architecture</h2>
-
-<p>
-CareerOps is structured as a multi-layered quality engineering system designed to move validation from execution into observability and enforcement.
-</p>
-
-<ul>
-  <li><b>Data Layer</b> → Audit-ready MySQL schema supporting recruiter and opportunity tracking with workflow traceability</li>
-  <li><b>API Layer</b> → Service orchestration enabling validation, workflow execution, and system-level data flow</li>
-  <li><b>Validation Layer</b> → Business rule enforcement with automated verification, run history, and audit capability</li>
-  <li><b>Observability Layer</b> → Metrics, dashboards, execution history, and operational visibility</li>
-  <li><b>Enforcement Layer</b> → CI/CD quality gates preventing unstable changes from progressing</li>
-  <li><b>UI Layer</b> → Operational workflows supporting recruiter and opportunity management</li>
-  <li><b>Governance & Compliance Layer</b> → Role-based access, reporting workflows, historical reconstruction, and audit support</li>
-</ul>
-
-<hr>
-
-<h2>CI/CD Quality Gate Model</h2>
-
-<ul>
-  <li><b>DEV Gate</b> → Unit validation (Vitest)</li>
-  <li><b>QA Gate</b> → Smoke validation (Playwright)</li>
-  <li><b>DEMO Gate</b> → Full end-to-end validation</li>
-  <li><b>LIVE Gate</b> → Production-safe deployment with enforced validation</li>
-</ul>
-
-<p>
-Each stage introduces progressively deeper validation, ensuring quality signals are available before changes advance through the delivery lifecycle.
-</p>
-
-<hr>
-
-<h2>System Design Principles</h2>
-
-<ul>
-  <li>Validation is continuous, not point-in-time</li>
-  <li>Visibility drives confidence</li>
-  <li>Quality is enforced, not assumed</li>
-  <li>Systems scale quality—not tools alone</li>
-</ul>
-
-<hr>
-
-<h2>Functional Capabilities</h2>
-
-<h3>Career Management Operations</h3>
-
-<ul>
-  <li>Recruiter Contact Management System</li>
-  <li>Opportunity Tracking</li>
-  <li>Interview Workflow Management</li>
-  <li>Recruiter Relationship Management</li>
-</ul>
-
-<h3>Workflow Engine</h3>
-
-<ul>
-  <li>Weekly Compliance Reporting Engine (Selection → Persist → Export)</li>
-  <li>End-to-End Workflow Automation (Contact → Report → History → Export)</li>
-</ul>
-
-<h3>Compliance Operations</h3>
-
-<ul>
-  <li>Weekly Reporting Engine</li>
-  <li>Historical Reporting</li>
-  <li>CSV Export</li>
-</ul>
-
-<h3>Operational Visibility</h3>
-
-<ul>
-  <li>Run History Tracking</li>
-  <li>Validation Telemetry</li>
-  <li>Dashboard Reporting</li>
-</ul>
-
-<h3>Operational Modules</h3>
-<ul>
-  <b><i>Current</i></b> 
-  <li>Employer Opportunity Management</li>
-  <li>Recruiter Contact Management</li>
-  <li>Interview Workflow Management</li>
-  <li>Compliance Reporting</li>
-  <li>Dashboard Analytics</li>
-</ul>
-
-<ul>
-  <b><i>Coming Soon</i></b>
-  <li>Recruiter Relationship Management</li>
-  <li>Candidate Management</li>
-  <li>Referral Tracking</li>
-  <li>Community Opportunity Sharing</li>
-  <li>Relationship Analytics</li>
-</ul>
-<hr>
-
-<h2>Technology Stack Architecture</h2>
-
-<table>
-  <tr>
-    <th>Component</th>
-    <th>Purpose</th>
-  </tr>
-  <tr>
-    <td>GitHub</td>
-    <td>Source control and project management</td>
-  </tr>
-  <tr>
-    <td>GitHub Actions</td>
-    <td>Continuous Integration pipeline and quality enforcement</td>
-  </tr>
-  <tr>
-    <td>Vitest</td>
-    <td>Unit validation framework</td>
-  </tr>
-  <tr>
-    <td>Playwright</td>
-    <td>CI-validated smoke and end-to-end testing</td>
-  </tr>
-  <tr>
-    <td>MySQL</td>
-    <td>Data persistence and workflow traceability</td>
-  </tr>
-  <tr>
-    <td>React / Node.js / Express</td>
-    <td>Application and service layer implementation</td>
-  </tr>
-  <tr>
-    <td>Visual Studio Code</td>
-    <td>Development environment</td>
-  </tr>
-</table>
-
-<hr>
-
-<h2>API & Validation Services</h2>
-
-<p>
-The CareerOps platform exposes RESTful services supporting operational workflows, validation enforcement, and data management.
-</p>
-
-<table>
-  <tr>
-    <th>Endpoint</th>
-    <th>Method</th>
-    <th>Purpose</th>
-  </tr>
-  <tr>
-    <td>/api/contacts</td>
-    <td>GET</td>
-    <td>Retrieve recruiter contact records</td>
-  </tr>
-  <tr>
-    <td>/api/contacts</td>
-    <td>POST</td>
-    <td>Create recruiter contact records</td>
-  </tr>
-  <tr>
-    <td>/validate-weekly-report</td>
-    <td>POST</td>
-    <td>Validate reporting data against business rules</td>
-  </tr>
-</table>
-
-<h3>Validation Integration</h3>
-
-<ul>
-  <li>Validation logic is enforced server-side for consistency and reliability</li>
-  <li>Invalid data is rejected before persistence</li>
-  <li>Services support UI workflows and external integration patterns</li>
-  <li>Data integrity and auditability are maintained through structured validation</li>
-</ul>
-
-<h3>Sample Validation Request</h3>
-
-<pre><code>
-POST /validate-weekly-report
-
-{
-  "week_start": "2026-03-01",
-  "week_end": "2026-03-07",
-  "job_contacts": [
-    { "id": 1 }
-  ]
-}
-</code></pre>
-
-<h3>Expected Behavior</h3>
-
-<ul>
-  <li>Validates reporting window requirements</li>
-  <li>Ensures required job activity exists</li>
-  <li>Returns structured pass/fail validation results</li>
-</ul>
-
-<hr>
-
-<h2>Engineering Pattern: Deterministic Automation Architecture</h2>
-
-<p>
-This approach treats automation as an engineering capability rather than a standalone testing activity.
-</p>
-
-<ul>
-  <li>Controlled test data eliminates environmental dependency</li>
-  <li>Centralized navigation patterns reduce duplication</li>
-  <li>System-state validation prevents false confidence</li>
-  <li>Single-purpose tests improve reliability and maintainability</li>
-</ul>
-
-<p>
-Sustainable Quality Engineering is not a tooling decision — it is a system design decision.
-</p>
-<hr>
-
-<h3>Future Vision</h3>
-<p>CareerOps began as a personal Career Operating System.</p>
-<p>Its long-term vision is much broader.</p>
-<p>The platform is evolving into a relationship-driven ecosystem connecting:</p>
-<ul>
-  <li><i>professionals</i></li>
-  <li><i>recruiters</i></li>
-  <li><i>employers</i></li>
-  <li><i>referrals</i></li>
-  <li><i>operational analytics</i></li>
-  <li><i>AI-assisted career intelligence</i></li>
-</ul>
-<p>CareerOps demonstrates that the same engineering disciplines used to build reliable software systems can also be applied to managing professional careers.</p>
-<p>Because operational excellence is not limited to software—it is a way of thinking.</p>
-<hr>
-
-<h3>Build Status</h3>
-
-<p align="center">
-  <img src="https://github.com/MIBoy54/careerops-platform/actions/workflows/careerops-ci.yml/badge.svg" />
-  <img src="https://img.shields.io/badge/node-20.x-green" />
-  <img src="https://img.shields.io/badge/unit%20tests-vitest%20passing-brightgreen" />
-  <img src="https://img.shields.io/badge/e2e-playwright%20passing-blue" />
-</p>
-
-<hr>
+# CareerOps Platform
+
+[Employer feedback and reconciliation](docs/employer-feedback.md)
+
+CareerOps is a web application for organizing recruiter and employer contacts,
+tracking job-search activity, and preparing weekly unemployment reporting records.
+It also provides a quality engineering showcase through validation logic,
+automated tests, and dashboards for application activity and GitHub Actions runs.
+Reporting features support recordkeeping; they do not establish compliance with
+any particular agency's requirements.
+
+## Hiring workflow
+
+CareerOps tracks 11 hiring stages. In **Employer Contact Form**, choose **AI / Automated Screening** for an automated or recorded prescreen, or **Technical Assessment** for a skills exercise. Record whether the invitation is pending or the task is complete in Notes.
+
+Select a stage under **Last recorded stage** on the dashboard to review matching records. Both stages appear in Contact Status filters and exports. Neither increases the human interview count. DEMO shows a read-only snapshot.
+
+[Hiring stages and examples](docs/contact-workflow.md#screening-and-assessment) · [PROD follow-up timing](docs/follow-up.md) · [Release notes](CHANGELOG.md)
+
+## Professional network
+
+Open **Featured Recruiters** to find recruiting contacts or **Talent Network**
+to keep track of potential future collaborators. Directory entries are separate
+from applications, so adding someone leaves dashboard counts and weekly reports unchanged.
+
+[Explore the read-only DEMO](https://democareerops-platform.com/) · [Manage profiles](docs/network.md)
+
+| Capability | PROD administrator | DEMO guest |
+| --- | --- | --- |
+| Name, organization, position and LinkedIn profile | All entries | Published entries only |
+| Email, phone, specialties, relationship, source, reminders and notes | Private access | Unavailable |
+| Add, edit, publish, archive and restore | Available | Unavailable |
+
+New and restored profiles start private. The server filters both the records
+and the fields before sending them to DEMO.
+
+
+## Current implementation
+
+The source includes contact entry and editing, saved-contact search and detail
+views, weekly report creation and history, CSV exports, session authentication,
+administrative route checks, DEMO guest access with write restrictions, and
+session activity analytics. These are implementation observations, not a claim
+that every workflow has been verified in a running deployment.
+
+### Architecture
+
+| Layer | Implementation |
+| --- | --- |
+| Browser | `ui/index.html` and `ui/login.html`; the main page loads the ES module `src/app.js` and `src/App.css`. |
+| Application | Node.js ES modules and Express in `src/server.js`, serving the UI and API from one process. |
+| Validation and access | Contact/report validation modules, administrative checks, and environment selection under `src/`. |
+| Persistence | MySQL through `mysql2`; database identity is checked during startup outside test mode. |
+| Sessions | `express-session` and bcrypt authentication; sessions currently use the default in-memory store. |
+| Visibility | Application telemetry, session trends, validation-run records, and a GitHub Actions summary using Octokit. |
+| Automated validation | Vitest unit/route tests, Playwright browser tests, and separate session-trend regressions. |
+
+There is no frontend build script in `package.json`. React-style components remain
+in `src/components/`, but are not wired into the current HTML entry point.
+In-memory sessions are cleared by process restarts; shared sessions across replicas
+would require an additional session store.
+
+### Hosting
+
+The owner confirms separate Railway projects for CareerOps QA, DEMO, and PROD,
+each containing application and MySQL services. Coolify and DigitalOcean are
+retired. Cloudflare's specific role has not been verified.
+
+Project/service existence does not prove deployed revision, application health,
+database privileges, or workflow correctness. GitHub Actions performs automated
+validation; the checked-in workflow contains no application deployment step.
+Branch protection, required checks, and automatic deployment settings are not
+established by this README.
+
+## Repository guide
+
+```text
+.github/workflows/careerops-ci.yml  GitHub Actions validation workflow
+src/server.js                      Express server and API entry point
+src/app.js                         Active browser application module
+src/environment.js                 Runtime selection and database configuration
+src/validateContact.js             Contact validation
+src/validateWeeklyReport.js        Weekly-report validation
+src/sessionTrend*.js               Session-trend API and browser rendering
+ui/                                HTML pages and additional styles
+scripts/start-dev.js                Local DEV entry point
+scripts/dev-bootstrap.js            Guarded fresh DEV database/account setup
+scripts/dev-create-user.js           Synthetic DEV administrator provisioning
+database/schema/                   Baseline schema and placeholder SQL files
+migrations/                        Incremental ALTER TABLE scripts
+tests/unit/                        Default Vitest suite
+tests/e2e/                         Playwright suite, including smoke tests
+tests/helpers/                     Shared browser-test helpers
+tests/regression/                  Separate session-trend regressions
+archive/                           Legacy browser source
+docs/                              Operational notes and design documentation
+```
+
+Some tracked paths that resemble directories, such as `database/migrations`,
+`database/procedures`, `database/views`, and `tests/api`, are empty regular files.
+`docs/api.md` and `docs/testing.md` are also empty. These placeholders do not
+represent implemented documentation or test suites. `tests/smoke/` is outside
+the configured Playwright test directory; active CI smoke selection is under
+`tests/e2e/smoke/`.
+
+## Local setup
+
+### Prerequisites and verification status
+
+- Git, Node.js, and npm. CI selects Node 20; `package.json` does not declare an
+  `engines` requirement. Use a dependency-compatible Node version and the committed
+  lockfile.
+- A local MySQL server supporting the schema's MySQL 8-style collation and the
+  runtime's `partial_revokes` check. Isolated validation used MySQL 8.4.13;
+  persistent local setup still requires a verified instance and bindings.
+- A dedicated local DEV database/account with reviewed schema and grants.
+- For browser tests, the appropriate Playwright browser installation. The separate
+  session-trend chart suite expects Chromium at `/usr/bin/chromium` or an explicit
+  `CHROMIUM_PATH`.
+- For opt-in SQL regression tests, Docker with the local Unix socket and the
+  specifically named disposable MySQL container described below.
+
+The reviewed application baseline passed two independent clean-clone installs
+and isolated runtime validation. See [run history](docs/run-history.md) for exact
+results and limits. A persistent local DEV instance still needs provisioning.
+
+```sh
+git clone --branch develop https://github.com/MIBoy54/careerops-platform.git
+cd careerops-platform
+npm ci
+```
+
+Before starting DEV, provision the local `careerops_dev` schema and a dedicated
+account. Review [database operations](docs/database/README.md) and
+[environment isolation](docs/environment-isolation.md). Do not apply every SQL
+file sequentially: the baseline already includes `users.role` and
+`recruiter_tracker.industry`, while the root migrations add those columns again;
+the industry widths also differ. Use the guarded `npm run dev:bootstrap`
+fresh-install procedure and
+`npm run dev:create-user` synthetic account setup documented in the database
+guide. Neither command upgrades existing schemas. HTTP database setup is disabled.
+
+Configure a local ignored `.env` or supply process environment variables. No
+`.env.example` is currently supplied. Existing process variables take precedence
+over dotenv values.
+
+| Binding | Local DEV requirement |
+| --- | --- |
+| `APP_ENV` | `dev`; `npm run start:dev` sets this before loading dotenv. |
+| `DB_HOST` | Literal `127.0.0.1` or `::1`. |
+| `DB_PORT` | Verified local port; defaults to 3306. |
+| `DB_USER` | Dedicated DEV account, not a broad administrative account. |
+| `DB_PASSWORD` | Must be supplied; use local secure configuration, never committed values. |
+| `DB_NAME` | If supplied, must be exactly `careerops_dev`; otherwise derived from `APP_ENV`. |
+| `SESSION_SECRET` | Supply a locally generated session secret. |
+| `PORT` | Optional; defaults to 3000. |
+| `SESSION_TREND_SOURCE_TIME_ZONE` | Required for the session-trend endpoint; must match the verified historical timestamp convention. See the [trend notes](docs/session-activity-trend.md). |
+| `GITHUB_TOKEN` | Optional for authenticated GitHub dashboard access; grant only the necessary read access. |
+
+DEV startup rejects nonempty `DEMO_DB_*`, `RAILWAY_*`, `MYSQL*`, and
+`DATABASE_URL` bindings. It checks the selected schema and account grants;
+accepted DEV grants are restricted to approved DML within `careerops_dev`,
+without roles, grant option, or cross-schema privileges. See the isolation guide
+for underscore/wildcard handling and supported grant formats.
+
+After provisioning and configuration:
+
+```sh
+npm run start:dev
+```
+
+Open `http://127.0.0.1:3000` (or the configured port). A usable local account and
+its role can be established with `npm run dev:create-user`; there is no shared
+seeded password. DEV login uses the stored role; deployed modes retain the
+existing owner-email administrator mapping. `npm start` and `npm run api` both run `src/server.js`
+directly and require an explicitly configured runtime.
+
+The source maps `dev`, `qa`, `demo`, and `production` to `careerops_dev`,
+`careerops_qa`, `careerops_demo`, and `railway`, respectively. Deployed modes
+also require Railway project/environment identifiers; QA requires additional
+bindings and a full build commit SHA. These mappings describe code requirements,
+not independent verification of deployed configuration.
+
+## Tests and automated validation
+
+Commands below describe available selections. Historical baseline results are
+recorded in [run history](docs/run-history.md); they do not establish results for
+future changes. Linux PTY tests require `python3`.
+After dependencies are installed, `npx` commands use the project's test tools.
+
+| Command | Scope and prerequisites |
+| --- | --- |
+| `npm test` | Vitest tests under `tests/unit/`, including mocked environment/route checks. Excludes E2E, standalone smoke, and regression directories. |
+| `npx playwright test tests/e2e/smoke --workers=1` | CI smoke selection. Requires installed Playwright browsers. |
+| `npx playwright test tests/e2e --workers=1` | Local selection of the E2E directory, including the history test excluded by CI. |
+| `npm run test:session-trend` | Session-trend unit, Chromium rendering, and opt-in SQL regressions. SQL tests skip unless enabled. |
+| `SESSION_TREND_TEST_MYSQL=1 npm run test:session-trend` | POSIX-shell syntax enabling SQL checks as well; requires the isolated container and Chromium. |
+
+`playwright.config.js` starts its own loopback server on port 3100 by default
+(overridable with `PLAYWRIGHT_PORT`), sets `APP_ENV=test`, and refuses to reuse an
+existing server. Test mode avoids application database connections and provides
+in-memory contacts/login behavior. Tests do not establish real MySQL persistence
+or deployed behavior. Use a shell without nonempty database or Railway bindings:
+test mode rejects them. The application skips dotenv in test mode, but browser
+helpers import dotenv; keep deployed configuration out of the test environment.
+The login helper supports `TEST_EMAIL` and `TEST_PASSWORD` with synthetic defaults.
+
+The SQL regression requires a disposable container named
+`careerops-trend-dev-test` on `/var/run/docker.sock`; it uses synthetic CTE data,
+not a CareerOps database. See [session-trend regression instructions](docs/session-activity-trend.md#regression-checks)
+for container setup and cleanup. Browser installation and container creation are
+separate prerequisites, not actions performed by these instructions being read.
+
+### What GitHub Actions selects
+
+The [workflow](.github/workflows/careerops-ci.yml) runs on pushes and pull requests
+for `dev`, `develop`, `qa`, `demo`, and `main`; PRs also allow the reviewed
+transfer branch as a base. The documented DEV branch is `develop`:
+
+- All triggered runs install with `npm ci` and run the unit suite.
+- Pull requests also run the SQL regression against a disposable MySQL 8.4
+  container with networking disabled.
+- All pull requests and pushes to `qa`, `demo`, or `main` install Playwright
+  browsers and run `tests/e2e/smoke`.
+- Pushes to `demo` or `main`, and pull requests targeting `main`, run the broader
+  E2E selection with `--grep-invert "Generated weekly report appears in Weekly Report History"`.
+  That test is explicitly excluded; the workflow gives no resolution for it.
+- The separate session-trend Chromium regression is not selected by this workflow.
+
+These selections provide automated validation, not complete test coverage,
+verified deployment readiness, or enforced environment promotion. Inspect
+[Actions runs](https://github.com/MIBoy54/careerops-platform/actions/workflows/careerops-ci.yml)
+for results tied to a specific commit.
+
+## Operational documentation and remaining verification
+
+- [Environment isolation](docs/environment-isolation.md): runtime selection, DEV
+  grant restrictions, test ownership, and implementation limitations.
+- [Deployment guide](docs/deployment.md): deployed bindings, identity checks,
+  validation evidence, and rollback considerations.
+- [Database operations](docs/database/README.md): schema organization and database
+  review checklists.
+- [Session activity trend](docs/session-activity-trend.md): timestamp assumptions,
+  endpoint contract, and regression prerequisites.
+
+The operational guides were reconciled against baseline `7fc0fa9` on
+2026-10-31. The established promotion path is **DEV → QA → DEMO → PROD** with
+`develop`, `qa`, `demo`, and `main` respectively. Railway automatic deployment
+is separate from CI; verify branch bindings before environment updates.
+
+See [architecture](docs/architecture.md), [API](docs/api.md),
+[testing](docs/testing.md), [roadmap](docs/roadmap.md), and
+[run history](docs/run-history.md). Persistent local DEV provisioning, full live
+workflow verification, deployed schema parity, backup restore validation, and
+the CI-excluded weekly-report-history case remain tracked follow-ups.
+
+## Persistent Ubuntu DEV and showcase rehearsal
+
+Use [local DEV operations](docs/local-dev.md) for the isolated persistent runtime,
+private credentials, restart/recovery commands, and the pending WSL restart check.
+See [showcase readiness](docs/showcase-readiness.md) for the synthetic presentation
+journey and known limits. No production data or credentials are copied locally.
