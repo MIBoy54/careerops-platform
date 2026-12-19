@@ -21,7 +21,8 @@ export function mountQA(app,pool){
   res.set('Cache-Control','no-store').type('html').send(shell)
  })
  app.get('/demo',(req,res)=>res.type('html').send(asset('index.html').toString().replace('<html lang="en">','<html lang="en" data-integrated>').replaceAll('DEV','QA')))
- app.get('/admin',requireAdmin,(req,res)=>res.set('Cache-Control','no-store').type('html').send(asset('admin.html').toString().replaceAll('DEV','QA').replace('<form id="login"','<form hidden id="login"')))
+ app.get('/admin',requireAdmin,(req,res)=>res.redirect('/customer-insights'))
+ app.get('/customer-insights',requireAdmin,(req,res)=>res.set('Cache-Control','no-store').type('html').send(asset('../insights/admin.html').toString().replaceAll('PROD','QA')))
  for(const file of ['favicon.svg','careerops.png','style.css','workspace.css','workbench.js','track.js','admin.js','app.js']){
   app.get('/'+file,(req,res)=>{
    const raw=asset(file)

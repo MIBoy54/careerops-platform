@@ -1122,7 +1122,7 @@ function showHiringResults(stage) {
   const message = dialog.querySelector("[role=status]");
   message.textContent = "";
   body.replaceChildren();
-  const editable = APP_ENV === "production" && canWriteDatabase();
+  const editable = ["production","qa"].includes(APP_ENV) && canWriteDatabase();
   dialog.querySelector("#interviewEditHeader").hidden = !editable;
   const interview = INTERVIEW_STAGES.includes(stage);
 
