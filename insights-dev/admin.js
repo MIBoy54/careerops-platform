@@ -1,3 +1,4 @@
+window.onpageshow=e=>{if(e.persisted)location.reload()}
 const $=s=>document.querySelector(s)
 let key='',tab='Overview',data
 const tabs=['Overview','Page engagement','Visitor journeys','Customer feedback','Beta program','Enhancement backlog']
@@ -112,3 +113,5 @@ for(const label of tabs){
 }
 $('#login').onsubmit=e=>{e.preventDefault();key=$('#login input').value.trim();$('#login input').value='';refresh()}
 $('#refresh').onclick=refresh
+$('#exit').onclick=async()=>{await request('/signout',{});location.replace('/prod')}
+if((await fetch('/report',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).ok)await refresh()

@@ -13,7 +13,9 @@ CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY,created INTEGER,kind 
 CREATE TABLE IF NOT EXISTS optins(id INTEGER PRIMARY KEY,name TEXT,email TEXT);`)
 const pages=['Home','Dashboard','Opportunities','Contact Status','Detail Viewer','Weekly Reports','Featured Recruiters','Talent Network','About','Help','Privacy','Documentation','Feedback','Beta','Tour']
 const states=['Received','Reviewed','Approved','In Development','Testing','Released','Duplicate','Deferred','Declined']
-const assets={'/':'index.html','/admin':'admin.html','/style.css':'style.css','/app.js':'app.js','/admin.js':'admin.js','/track.js':'track.js'}
+db.exec('CREATE TABLE IF NOT EXISTS sample_contacts(id INTEGER PRIMARY KEY,company TEXT,role TEXT,stage TEXT)')
+const sessions=new Map()
+const assets={'/demo':'index.html','/dev':'switch.html','/prod':'prod.html','/prod.js':'prod.js','/':'index.html','/admin':'admin.html','/style.css':'style.css','/app.js':'app.js','/admin.js':'admin.js','/track.js':'track.js'}
 const limits=new Map()
 const valid=s=>typeof s==='string'&&/^[a-f0-9-]{36}$/.test(s)
 const num=(n,m=100000)=>Number.isInteger(n)&&n>=0&&n<=m
@@ -26,8 +28,10 @@ const server=createServer(async(req,res)=>{
  res.setHeader('Referrer-Policy','no-referrer')
  if(req.headers.host!==host)return send(403,{})
  try{
+ const token=req.headers.cookie?.match(/(?:^|; *)devSession=([a-f0-9]+)/)?.[1]
+ const auth=sessions.get(token)>Date.now()
  if(req.method==='GET'&&Object.hasOwn(assets,path)){
-  const f=assets[path]
+  const f=path==='/prod'&&!auth?'signin.html':assets[path]
   res.setHeader('Content-Type',({'html':'text/html',js:'text/javascript',css:'text/css'})[f.split('.').pop()]+'; charset=utf-8')
   return res.end(readFileSync(new URL(f,dir)))
  }
@@ -36,6 +40,18 @@ const server=createServer(async(req,res)=>{
  req.setEncoding('utf8')
  for await(const part of req){raw+=part;if(raw.length>8192)return send(413,{})}
  const b=JSON.parse(raw),now=Date.now()
+ if(path==='/signin'){
+  if(b.code!==key)return send(401,{})
+  const id=randomBytes(32).toString('hex')
+  sessions.set(id,now+3600000)
+  res.setHeader('Set-Cookie','devSession='+id+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600')
+  return send(200,{ok:true})
+ }
+ if(path==='/signout'){
+  sessions.delete(token)
+  res.setHeader('Set-Cookie','devSession=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0')
+  return send(200,{ok:true})
+ }
  if(path==='/visit'){
   const {id,visitor,sid,page,device,source,ms,menus,clicks,rapid,errors,load,startedForm,submitted}=b
   if(![id,visitor,sid].every(valid)||!pages.includes(page)||!['Mobile','Desktop'].includes(device)||!['LinkedIn','Direct','Other'].includes(source)||!num(ms,86400000)||![menus,clicks,rapid,errors,load].every(v=>num(v))||![startedForm,submitted].every(v=>num(v,1)))return send(400,{})
@@ -55,7 +71,16 @@ const server=createServer(async(req,res)=>{
    db.exec('COMMIT');limits.set('last',now);return send(201,{id})
   }catch(e){db.exec('ROLLBACK');throw e}
  }
- if(req.headers.authorization!=='Bearer '+key)return send(401,{})
+ if(!auth&&req.headers.authorization!=='Bearer '+key)return send(401,{})
+ if(path==='/workspace'){
+  if(b.save){
+   if(!str(b.company,100)||!b.company.trim()||!str(b.role,100)||!b.role.trim()||!['Applied','Submitted','Recruiter Interview','HR Interview','Technical Assessment','AI / Automated Screening','1st Interview','2nd Interview','3rd Interview','Final Interview','Offer Letter'].includes(b.stage))return send(400,{})
+   if(b.id){
+    if(!num(b.id)||db.prepare('UPDATE sample_contacts SET company=?,role=?,stage=? WHERE id=?').run(b.company,b.role,b.stage,b.id).changes!==1)return send(409,{})
+   }else db.prepare('INSERT INTO sample_contacts(company,role,stage) VALUES(?,?,?)').run(b.company,b.role,b.stage)
+  }
+  return send(200,{contacts:db.prepare('SELECT * FROM sample_contacts ORDER BY id DESC').all(),feedback:db.prepare('SELECT count(*) n FROM feedback').get().n,uptime:Math.floor(process.uptime())})
+ }
  if(path==='/state'&&states.includes(b.state)&&num(b.id)){
   return send(200,{ok:db.prepare('UPDATE feedback SET state=? WHERE id=?').run(b.state,b.id).changes===1})
  }

@@ -12,3 +12,6 @@ Unique browsers approximate people. A session is per tab and expires after 30 id
 
 ## Next checkpoint
 Before any release, reconcile newer DEMO routes with the older DEV branch. Integrate tracking into real route transitions, switch the local report code to authenticated admin access and separated server-side ingestion, add retention and abuse controls and validate permissions, accessibility and timing under QA. No outreach or automatic status notifications enabled. No live deployment authorized.
+
+## Dual preview checkpoint
+Open http://127.0.0.1:4187/dev to switch. /demo and / open directly without authentication. /prod uses a one-hour local session and includes a sample contact editor, summary, uptime and access to /admin. Never enter live credentials. The current hidden launch writes its temporary code to the private local file under .codex named careerops-dev-login.txt. On manual restart use the new terminal code instead. Tests cover direct DEMO access, unauthorized workspace requests, login, sample record creation and logout. Both previews are still local stand-ins. No live profile, database or environment switch.
