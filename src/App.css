@@ -1078,3 +1078,114 @@ h2 {
 
 .workflow-legacy {color:#475569;font-size:.9rem;overflow-wrap:anywhere;}
 .workflow-legacy:empty {display:none;}
+
+/* Independent distributions and accessible status indicators. */
+.contact-totals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; }
+.contact-totals-grid h3 { margin: 0 0 12px; }
+.contact-totals-grid dl { margin: 0; }
+.contact-totals-grid dl div { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; }
+.contact-totals-grid dd { margin: 0; font-weight: bold; }
+.summary-note, .legacy-status { color: #475569; font-size: .85rem; }
+.legacy-status { display: block; margin-top: 5px; }
+.contact-filters { display: flex; flex-wrap: wrap; gap: 16px; }
+.contact-filters label { display: block; }
+#contactsTable { width: 100%; border-collapse: collapse; }
+#contactsTable th, #contactsTable td { padding: 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+#contactsTable .sort-button:not(:disabled) { background: transparent; color: #111827; border: 0; padding: 4px 0; font-weight: bold; text-align: left; }
+#contactsTable .sort-button:focus-visible { outline: 2px solid #2563eb; outline-offset: 4px; }
+.contact-badge { display: inline-block; border-radius: 999px; padding: 4px 10px; font-size: .85rem; font-weight: 700; }
+.contact-badge.tone-blue { background: #dbeafe; color: #1e40af; }
+.contact-badge.tone-teal { background: #ccfbf1; color: #115e59; }
+.contact-badge.tone-purple { background: #f3e8ff; color: #6b21a8; }
+.contact-badge.tone-amber { background: #fef3c7; color: #92400e; }
+.contact-badge.tone-gray { background: #f3f4f6; color: #374151; }
+.contact-badge.tone-slate { background: #e2e8f0; color: #334155; }
+.contact-badge.tone-red { background: #fee2e2; color: #991b1b; }
+.contact-badge.tone-green { background: #dcfce7; color: #166534; }
+
+/* Make sorting discoverable and clickable across each header cell. */
+#contactsTable th:has(.sort-button) { cursor: pointer; background: #f8fafc; }
+#contactsTable th:has(.sort-button):hover { background: #e2e8f0; }
+#contactsTable th[aria-sort="ascending"],
+#contactsTable th[aria-sort="descending"] { background: #dbeafe; }
+#contactsTable .sort-button:not(:disabled) { display: inline-flex; align-items: center; gap: .35rem; width: 100%; min-height: 32px; white-space: nowrap; }
+#contactsTable .sort-indicator { color: #475569; }
+.contact-totals-grid [data-interview-stage] { color: inherit; background: transparent; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
+#interviewResults { max-width: min(92vw, 48rem); max-height: 85vh; overflow: auto; }
+#interviewResults th, #interviewResults td { padding: 0.4rem; text-align: left; }
+
+#interviewDateField[hidden], #interviewEditHeader[hidden], #resultsRelationshipHeader[hidden] { display: none; }
+
+#interviewResults th[hidden] { display: none; }
+#interviewResults .results-sort-button,
+#interviewResults th button[data-results-sort] {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  padding: 0.15rem;
+  text-align: left;
+  cursor: pointer;
+}
+#interviewResults th button[data-results-sort]:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+#contactForm.workflow-editor .grid {grid-template-columns: repeat(3,minmax(0,1fr));margin:12px 0}
+#contactForm.workflow-editor .focus-fields {background:#edf7ef;padding:16px;border-radius:10px}
+#contactForm.workflow-editor .field,#contactForm.workflow-editor input,#contactForm.workflow-editor select {min-width:0}
+#contactForm.workflow-editor .field:has(#notes){grid-column:1/-1}
+#contactForm.workflow-editor .field[hidden]{display:none}
+#contactForm.workflow-editor details{border-bottom:1px solid #dce4df;padding:6px 0}
+#contactForm.workflow-editor summary{cursor:pointer;color:#173d2a;font-weight:600}
+#contactForm.workflow-editor input[readonly]{background:#f4f6f5}
+#contactForm.workflow-editor #planSummary{color:#235b35;font-weight:600}
+#followQueue summary{cursor:pointer;padding:6px 0}
+#followQueue button{display:block;max-width:100%;overflow-wrap:anywhere;text-align:left;margin-bottom:5px}
+@media(max-width:850px){#contactForm.workflow-editor .grid {grid-template-columns:1fr}}
+
+#companyHint {display:block;margin-top:5px;font-size:.82rem;color:#475569}
+.autocomplete:has(#companySearchStatus:not(:empty)) #companyHint {display:none}
+#companySearchStatus:empty {display:none}
+#companySuggestions {top:calc(100% + 4px)}
+
+#dashboardSection .dashHead,#careerDash .dashTabs {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+#dashboardSection .dashHead h1{font-size:28px;margin:0 0 4px}
+#dashboardSection .dashHead{color:#11283e;margin-bottom:18px}
+#dashboardSection .dashHead small,#dashUpdated{font-size:13px;color:#496075}
+#careerDash .dashTabs{justify-content:flex-start;border-bottom:1px solid #dbe3e6;margin-bottom:18px}
+#careerDash .dashTabs button{background:none;color:#43596c;border-radius:0;border-bottom:3px solid transparent;font-weight:600;font-size:15px;padding:12px 16px}
+#careerDash .dashTabs button[aria-pressed=true]{color:#186632;border-color:#22723a;background:#e6f3e9}
+#careerDash .dashMetrics,#careerDash .dashPanels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px;margin-bottom:18px}
+#careerDash .dashPanels{grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr))}
+#careerDash .dashMetric,#careerDash article,#careerDash #followQueue:not(:empty){background:white;color:#11283e;border:1px solid #dae4e6;box-shadow:0 2px 6px #0f253808;border-radius:13px;padding:20px;text-align:left;min-width:0}
+#careerDash .dashMetric{display:grid;gap:5px;font-size:14px;color:#455e72}
+#careerDash .dashMetric strong{font-size:30px;color:#10263d}
+#careerDash article h2{font-size:18px;margin:0 0 8px}
+#careerDash article p{font-size:14px;color:#506176;margin:0 0 14px}
+#careerDash .dashBar{display:grid;grid-template-columns:1fr auto;gap:7px;background:white;color:#193149;width:100%;padding:11px 4px;font-size:14px;text-align:left}
+#careerDash .dashBar>div{grid-column:1/-1;background:#edf1f4;height:6px;border-radius:5px;overflow:hidden}
+#careerDash .dashBar>div div{height:100%;background:#27814c;border-radius:5px}
+#careerDash .dashBar:nth-of-type(2)>div div{background:#477ba3}
+#careerDash .dashBar:nth-of-type(3)>div div{background:#bf8138}
+#careerDash .dashMetric:hover,#careerDash .dashBar:hover,#dashRecords .dashRecord:hover{background:#edf7f1}
+#dashboardSection summary{cursor:pointer;padding:10px 0;font-weight:600;color:#1d5936}
+#dashboardSection .dashArchive{margin-top:20px}
+#dashRecords{width:min(700px,90vw);max-height:75vh;border:0;border-radius:15px;padding:22px;color:#10263d}
+#dashRecords::backdrop{background:#10263d66}
+#dashRecords .dashClose{float:right}
+#dashRecords .dashRecord{display:block;width:100%;text-align:left;background:white;color:#193149;border-bottom:1px solid #dae4e6;overflow-wrap:anywhere}
+@media(max-width:600px){#careerDash .dashMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}#careerDash .dashMetric{padding:12px}#careerDash .dashTabs button{padding:9px}}
+
+.network-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px;margin:18px 0}
+.network-body article,.network-body form {background:white;border:1px solid #d8e4df;border-radius:14px;padding:20px;overflow-wrap:anywhere}
+.network-body article h3 {margin:0 0 8px;color:#102543}
+.network-body a {color:#126144}
+.network-body small,.network-body label {display:block;margin:12px 0}
+.network-body button {width:auto;margin:6px 8px 6px 0;background:#23703c;color:white;border:none;border-radius:8px;padding:10px 16px;cursor:pointer}
+.network-body input:not([type=checkbox]),.network-body textarea {display:block;width:100%;padding:10px;border:1px solid #b6c4cf;border-radius:6px;box-sizing:border-box}
+.network-body input[type=checkbox] {width:auto}
+.network-body summary {cursor:pointer}
+.network-body [role=alert] {color:#982b19}

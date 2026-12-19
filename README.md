@@ -1,11 +1,39 @@
 # CareerOps Platform
 
+[Employer feedback and reconciliation](docs/employer-feedback.md)
+
 CareerOps is a web application for organizing recruiter and employer contacts,
 tracking job-search activity, and preparing weekly unemployment reporting records.
 It also provides a quality engineering showcase through validation logic,
 automated tests, and dashboards for application activity and GitHub Actions runs.
 Reporting features support recordkeeping; they do not establish compliance with
 any particular agency's requirements.
+
+## Hiring workflow
+
+CareerOps tracks 11 hiring stages. In **Employer Contact Form**, choose **AI / Automated Screening** for an automated or recorded prescreen, or **Technical Assessment** for a skills exercise. Record whether the invitation is pending or the task is complete in Notes.
+
+Select a stage under **Last recorded stage** on the dashboard to review matching records. Both stages appear in Contact Status filters and exports. Neither increases the human interview count. DEMO shows a read-only snapshot.
+
+[Hiring stages and examples](docs/contact-workflow.md#screening-and-assessment) · [PROD follow-up timing](docs/follow-up.md) · [Release notes](CHANGELOG.md)
+
+## Professional network
+
+Open **Featured Recruiters** to find recruiting contacts or **Talent Network**
+to keep track of potential future collaborators. Directory entries are separate
+from applications, so adding someone leaves dashboard counts and weekly reports unchanged.
+
+[Explore the read-only DEMO](https://democareerops-platform.com/) · [Manage profiles](docs/network.md)
+
+| Capability | PROD administrator | DEMO guest |
+| --- | --- | --- |
+| Name, organization, position and LinkedIn profile | All entries | Published entries only |
+| Email, phone, specialties, relationship, source, reminders and notes | Private access | Unavailable |
+| Add, edit, publish, archive and restore | Available | Unavailable |
+
+New and restored profiles start private. The server filters both the records
+and the fields before sending them to DEMO.
+
 
 ## Current implementation
 

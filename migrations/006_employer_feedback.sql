@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS employer_feedback (
+ event_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ message_hash CHAR(64) NOT NULL UNIQUE,
+ contact_id INT NULL,
+ employer VARCHAR(200) NOT NULL,
+ role_name VARCHAR(255) NOT NULL,
+ kind VARCHAR(64) NOT NULL,
+ reason VARCHAR(100) NULL,
+ result VARCHAR(48) NOT NULL,
+ reviewer VARCHAR(20) NOT NULL,
+ source VARCHAR(100) NOT NULL,
+ mailbox VARCHAR(12) NOT NULL,
+ evidence_url TEXT NULL,
+ received_at DATETIME NOT NULL,
+ day_ct DATE NOT NULL,
+ processed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ before_state JSON, after_state JSON,
+ filed_at DATETIME NULL,
+ INDEX(day_ct,kind), INDEX(contact_id,received_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

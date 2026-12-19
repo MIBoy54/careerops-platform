@@ -5,12 +5,27 @@ Role remains free text in `role_level`. The three independent, nullable fields a
 | UI field | API / SQL field | Values |
 | --- | --- | --- |
 | Role Type | `role_category` | Consultant, Individual Contributor, Leadership |
-| Hiring Workflow | `hiring_stage` | Applied, Recruiter Interview, Submitted, HR Interview, Hiring Interview |
-| Position Status | `position_status` | Awaiting Decision, On-hold, Rejected, Closed, Hired |
+| Hiring Workflow | `hiring_stage` | Applied, Submitted, AI / Automated Screening, Recruiter Interview, HR Interview, Technical Assessment, 1st Interview, 2nd Interview, 3rd Interview, Hiring Interview, Offer Letter |
+| Position Status | `position_status` | Accepted, Awaiting Decision, Closed, Ghosted, Hired, On-hold, Rejected, Position Filled, Position Canceled, Withdrawn, Offer Received, Offer Declined, Offer Rescinded, Offer Accepted |
 
 Relationship Status remains separate. New forms default to Applied and Awaiting
 Decision. Loading an existing record replaces these defaults with its stored
 values, including blanks. Previous category and status remain visible for review.
+
+## Screening and assessment
+
+| Event | Hiring stage | What to record |
+| --- | --- | --- |
+| Automated questionnaire or recorded voice screening invitation | AI / Automated Screening | Invitation date and deadline, if provided |
+| Take-home exercise, coding test or skills assessment | Technical Assessment | Assignment and due date |
+| Completed screening or exercise, awaiting feedback | Keep the corresponding stage | Completion date and next action |
+| Confirmed conversation with a recruiter | Recruiter Interview | Scheduled interview date |
+
+Update the existing opportunity. Keep position status independent and leave the interview date blank for a screening or assessment. Use Notes to distinguish an invitation from completion. The deadline for completing an exercise is independent of the follow-up schedule.
+
+The dashboard counts each record at its last recorded stage, including closed opportunities. Stages can be skipped. These counts do not measure conversion between stages. The human interview count excludes both new stages. Hiring Interview retains the stored value `Final Interview`.
+
+In PROD with follow-up enabled, both use the Submitted defaults of 3 and 7 business days for follow-ups and 15 for Ghosted. Existing fit, date overrides and hold rules still apply. See the [PROD follow-up guide](follow-up.md#operations) for migration filenames and verification. DEMO displays the protected snapshot without changing records.
 
 ## API compatibility and reporting
 
@@ -32,10 +47,21 @@ the canonical fields. DEMO snapshots include the new fields under the existing
 privacy allowlist and remain read-only. Snapshot source SELECT grants already
 cover these columns; no broader grants are required.
 
-Dashboard stage and position counts are separate distributions. The exclusive
-summary/filter buckets prioritize Hired, Rejected/Closed, and On-hold before
-active stages. Legacy Offer/Accepted remain explicitly legacy outcomes; neither
-is inferred to mean Hired. Unknown classifications remain visible.
+Dashboard and Contact Status use the same independent distributions: hiring stage,
+position status, and reporting. Each distribution sums to all saved records, including
+reported records and records with matching company/date values. Unknown or explicitly
+cleared fields are Unclassified; only absent canonical fields use unambiguous legacy
+mappings. Legacy Offer/Accepted remain historical details, never inferred as Hired.
+
+Contact Status defaults to All records. Stage, position and reporting filters combine;
+Showing X of Y reflects the filtered table while summary totals remain global.
+Reported records remain visible but cannot be selected for another weekly report.
+Sorting uses displayed dimensions, calendar dates, and deterministic company/ID ties.
+Only the active column displays a direction arrow; header buttons support keyboard use.
+
+Validation: npm test; npx playwright test --config tests/status-view/playwright.config.js.
+The focused browser check serves repository assets and mocked API responses, requiring
+no database, production access, or saved credentials.
 
 ## Additive database migration
 
@@ -86,3 +112,23 @@ checks owner create/edit/filter, ambiguous legacy preservation, and guest
 read-only behavior in a separate synthetic server. Unit/HTTP tests cover
 validation, omission, explicit clears, legacy compatibility, bucket counts,
 CSV privacy, and protected snapshot projection.
+
+## Interview dates and automatic aging
+
+Run the additive workflow date migration before deploying this revision to any
+environment with a contact database. On an operator-owned mysql2 connection,
+call the exported migrateWorkflowDates function in src/contactWorkflowDatesMigration.js
+with the verified database name and confirmation add-workflow-dates:<database>.
+It adds nullable stage_entered_at and interview_date columns with no backfill.
+For the protected DEMO snapshot, migrate the PROD source database before
+deploying the source. The consumer accepts snapshots from the previous source.
+
+The app records UTC stage entry on a new contact and when the stage changes.
+Existing contacts with unknown stage entry remain undated. Interview Date is
+entered separately. Interview results are newest first with undated rows last.
+An authenticated owner can update only Position Status from the results.
+DEMO guests can view the results.
+
+After validating the deployment, set CONTACT_GHOSTING_ENABLED=true in PROD to
+enable hourly aging. The update applies only to Awaiting Decision at 60 days
+in Applied or 45 days in Submitted. Null stage-entry dates are ineligible.

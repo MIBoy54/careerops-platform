@@ -1,8 +1,9 @@
 export const ROLE_TYPES=Object.freeze(['Consultant','Individual Contributor','Leadership']);
-export const HIRING_STAGES=Object.freeze(['Applied','Recruiter Interview','Submitted','HR Interview','Hiring Interview']);
-export const POSITION_STATUSES=Object.freeze(['Awaiting Decision','On-hold','Rejected','Closed','Hired']);
-const fields={role_category:ROLE_TYPES,hiring_stage:HIRING_STAGES,position_status:POSITION_STATUSES};
-const labels={role_category:'Role Type',hiring_stage:'Hiring Workflow',position_status:'Position Status'};
+export const HIRING_STAGES=Object.freeze(["Applied","Submitted","AI / Automated Screening","Recruiter Interview","HR Interview","Technical Assessment","1st Interview","2nd Interview","3rd Interview","Final Interview","Offer Letter"]);
+export const POSITION_STATUSES=Object.freeze(['Accepted','Awaiting Decision','Closed','Ghosted','Hired','On-hold','Rejected','Position Filled','Position Canceled','Withdrawn','Offer Received','Offer Declined','Offer Rescinded','Offer Accepted']);
+export const INTERVIEW_STAGES=Object.freeze(['Recruiter Interview','HR Interview','1st Interview','2nd Interview','3rd Interview','Final Interview']);
+const fields={role_category:ROLE_TYPES,hiring_stage:HIRING_STAGES,position_status:POSITION_STATUSES,entered_by:['Bruce','Gabe','Dot']};
+const labels={role_category:'Role Type',hiring_stage:'Hiring Workflow',position_status:'Position Status',entered_by:'Entered By'};
 const key=value=>String(value??'').trim().toLowerCase();
 
 // Omission is distinct from an explicit clear: older clients must not erase
@@ -18,6 +19,13 @@ export function normalizeWorkflowPatch(input){
     if(!value){values[field]=null;continue;}
     if(!choices.includes(value)){errors.push('Choose a valid '+labels[field]+'.');continue;}
     values[field]=value;
+  }
+  if (Object.hasOwn(input, 'interview_date')) {
+    const value = input.interview_date;
+    const date = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(value + 'T00:00:00Z') : null;
+    if (value === null || value === '') values.interview_date = null;
+    else if (date && Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value && Number(value.slice(0, 4)) >= 1000) values.interview_date = value;
+    else errors.push('Choose a valid interview date.');
   }
   return {values,errors,valid:errors.length===0};
 }
@@ -43,15 +51,17 @@ export function compatibilityStatusForCreate(input){
   if(['Hired','Rejected','Closed'].includes(position))return position;
   if(position==='On-hold')return 'On hold';
   if(stage==='Applied'||stage==='Submitted')return stage;
-  if(['Recruiter Interview','HR Interview','Hiring Interview'].includes(stage))return 'Interviewing';
+  if(INTERVIEW_STAGES.includes(stage))return 'Interviewing';
   return position==='Awaiting Decision'?'Awaiting decision':null;
 }
 export function contactStatusBucket(contact){
   const position=key(contact.position_status),stage=key(contact.hiring_stage);
-  if(position==='hired')return 'hired';
+  if(position==='ghosted')return 'ghosted';
+  if(['position filled','position canceled','withdrawn','offer declined','offer rescinded','offer received'].includes(position))return 'otherOutcome';
+  if(position==='offer accepted'||position==='hired')return 'hired';
   if(position==='rejected'||position==='closed')return 'rejectedClosed';
   if(position==='on-hold')return 'onHold';
-  if(['recruiter interview','hr interview','hiring interview'].includes(stage))return 'interviewing';
+  if(INTERVIEW_STAGES.some(v=>key(v)===stage))return 'interviewing';
   if(stage==='applied'||stage==='submitted')return 'appliedSubmitted';
   if(position==='awaiting decision')return 'awaitingDecision';
   const legacy=key(contact.status);
@@ -68,3 +78,5 @@ export function contactWorkflowLabel(contact){
   return [contact.hiring_stage,contact.position_status].filter(Boolean).join(' · ')||
     contact.status||'Unclassified';
 }
+
+export const stageLabel = value => value === 'Final Interview' ? 'Hiring Interview' : value;

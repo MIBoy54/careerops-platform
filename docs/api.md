@@ -12,6 +12,24 @@ which creates a guest session in DEMO. **Admin** requires a real authenticated
 session with role `admin`; DEMO fallback alone cannot satisfy it. Do not infer
 admin-only behavior merely from a button being hidden in the UI.
 
+## Professional network
+
+The [directory routes](../network.js) use `recruiters` or `talent` for `:group`. Browser requests use the session cookie. Responses carry `Cache-Control: private, no-store`.
+
+| Route | Access | Behavior |
+| --- | --- | --- |
+| `GET /api/network/:group` | PROD admin | Returns all entries, including archived profiles, and `editable: true`. |
+| `POST /api/network/:group` | PROD admin | Creates or updates a profile. Returns 204 on success. DEMO denies writes. |
+| `GET /api/network/:group` | DEMO guest session | Returns `editable: false` and published, active profiles limited to `name`, `company`, `role` and `linkedin`. |
+| `GET /internal/network/:group` | Authenticated service request to PROD | Uses the protected snapshot bearer token. Returns only the published fields. |
+
+Both browser reads return the records in `people`. The DEMO server requests a fresh list on each read and filters the fields again. It never returns the service token to the browser.
+
+Send a complete JSON profile when editing. Include the current `id` and `revision` for updates. Omit both for creation. Missing optional text fields become empty strings. Only an explicit boolean `visible: true` publishes an active record. Archiving clears visibility. The interface restores privately.
+
+Invalid fields return 400. Duplicate names or stale revisions return 409. Reopen the directory before retrying a conflicting update. Service failures return 503.
+
+
 ## Availability and authentication
 
 | Method | Route | Access / behavior |
@@ -31,6 +49,10 @@ in-memory login behavior and is never a substitute for real authentication tests
 Registration and the guarded synthetic DEV CLI are separate paths.
 
 ## Contacts and reporting
+
+For contact creates and updates, send the exact `hiring_stage` value `AI / Automated Screening` or `Technical Assessment`. These stages use the regular contact routes. Leave `interview_date` for human interviews. A stage change alone does not submit a weekly report.
+
+See the [workflow guide](contact-workflow.md) for the full order. The display label **Hiring Interview** maps to the stored value `Final Interview`. The [workflow constants](../src/contactWorkflow.js) define valid stages, interview metrics and position statuses.
 
 | Method | Route | Access / behavior |
 | --- | --- | --- |

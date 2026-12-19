@@ -39,6 +39,7 @@ function stubEnv(name, extra = {}) {
   for (const [key, value] of Object.entries({
     APP_ENV: name, CI: '', NODE_ENV: '', VITEST: '', DEMO_MODE: 'false', BUILD_COMMIT_SHA: '', SESSION_SECRET: name === 'production' ? 'synthetic-only-secret-0123456789-ABCDEF' : '',
     ...(name === 'test' ? {} : { DB_HOST: '127.0.0.1', DB_USER: 'fixture', DB_PASSWORD: 'fixture' }),
+    ...(name === 'dev' ? devFile : {}),
     ...extra
   })) vi.stubEnv(key, value);
 }
@@ -56,7 +57,16 @@ function installPool(name) {
   mocks.createPool.mockReturnValue(pool);
   return { pool, connection };
 }
-beforeEach(() => { vi.resetModules(); vi.clearAllMocks(); vi.spyOn(console, 'log').mockImplementation(() => {}); });
+const devFile = { DB_HOST: '127.0.0.1', DB_PORT: '3306', DB_NAME: 'careerops_dev', DB_USER: 'careerops_dev_app',
+  DB_PASSWORD: 'synthetic-db-password', SESSION_SECRET: 'synthetic-session-secret', SESSION_TREND_SOURCE_TIME_ZONE: 'America/Chicago' };
+beforeEach(() => {
+  vi.resetModules(); vi.clearAllMocks(); vi.spyOn(console, 'log').mockImplementation(() => {});
+  mocks.loadDotenv.mockImplementation(options => {
+    if (!options.processEnv) return { parsed: {} };
+    Object.assign(options.processEnv, devFile);
+    return { parsed: { ...devFile } };
+  });
+});
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 describe('Single-owner LIVE registration and access', () => {
@@ -471,6 +481,20 @@ describe('DEMO administrator read-only enforcement', () => {
 });
 const sensitive = ['/setup-db', '/db-ping', '/debug-src', '/env-check', '/api/analytics/ping', '/api/demo-refresh', '/api/validation-runs/start', '/api/validation-runs/:id/complete'];
 describe('actual administrative route wiring, with mocked infrastructure', () => {
+  it('aborts DEV startup for an unreadable file without a pool or secret diagnostics', async () => {
+    stubEnv('dev'); installPool('dev');
+    mocks.loadDotenv.mockReturnValueOnce({ error: new Error(devFile.DB_PASSWORD) });
+    await expect(import('../../src/server.js')).rejects.toThrow('readable .env.dev');
+    expect(mocks.createPool).not.toHaveBeenCalled();
+    expect(JSON.stringify(console.log.mock.calls)).not.toContain(devFile.DB_PASSWORD);
+  });
+  it('does not print DEV credential or session-secret values during successful startup', async () => {
+    stubEnv('dev'); installPool('dev');
+    await import('../../src/server.js');
+    const output = JSON.stringify(console.log.mock.calls);
+    expect(output).not.toContain(devFile.DB_PASSWORD);
+    expect(output).not.toContain(devFile.SESSION_SECRET);
+  });
   it.each(sensitive)('protects %s from anonymous and nonadmin sessions', async path => {
     stubEnv('dev'); installPool('dev');
     const { app } = await import('../../src/server.js');
@@ -909,4 +933,46 @@ it('derives only explicit legacy facts when an older client creates a new contac
  const rows=(await route(app,'get','/api/contacts',user)).body;
  expect(rows[0]).toMatchObject({role_category:'Leadership',hiring_stage:'Applied',position_status:null});
  expect(rows[1]).toMatchObject({role_category:null,hiring_stage:null,position_status:null,role_type:'QE Transformation',status:'Offer'});
+});
+
+describe("Industry persistence through production contact routes", () => {
+  it("inserts the normalized industry using the SQL column's parameter", async () => {
+    stubEnv("production", { RAILWAY_PROJECT_ID: "fixture", RAILWAY_ENVIRONMENT_ID: "fixture" });
+    const { pool } = installPool("production");
+    pool.query.mockResolvedValue([{ insertId: 42 }]);
+    const { app } = await import("../../src/server.js");
+    const response = await route(app, "post", "/api/contacts", { role: "admin" },
+      { company: "Industry fixture", industry: "  Cybersecurity  " });
+    expect(response.code).toBe(201);
+    const [sql, values] = pool.query.mock.calls.find(([sql]) => /INSERT INTO recruiter_tracker/.test(sql));
+    const columns = sql.match(/recruiter_tracker\s*\(([\s\S]*?)\)\s*VALUES/)[1]
+      .split(",").map(column => column.trim());
+    expect(values[columns.indexOf("industry")]).toBe("Cybersecurity");
+    expect(sql.match(/\?/g).length).toBe(values.length);
+  });
+  it.each([
+    [{ industry: " Healthcare " }, true, "Healthcare"],
+    [{ industry: "" }, true, null],
+    [{}, false, null]
+  ])("updates or preserves industry according to the supplied patch %j", async (body, supplied, value) => {
+    stubEnv("production", { RAILWAY_PROJECT_ID: "fixture", RAILWAY_ENVIRONMENT_ID: "fixture" });
+    const { pool } = installPool("production");
+    pool.query.mockResolvedValue([{ affectedRows: 1 }]);
+    const { app } = await import("../../src/server.js");
+    const response = await route(app, "put", "/api/contacts/:id", { role: "admin" }, body);
+    expect(response.code).toBe(200);
+    const [sql, values] = pool.query.mock.calls.find(([sql]) => /UPDATE recruiter_tracker/.test(sql));
+    expect(sql).toMatch(/industry = CASE WHEN \? THEN \? ELSE industry END/);
+    const beforeIndustry = sql.slice(0, sql.indexOf("industry =")).match(/\?/g).length;
+    expect(values.slice(beforeIndustry, beforeIndustry + 2)).toEqual([supplied, value]);
+    expect(sql.match(/\?/g).length).toBe(values.length);
+  });
+  it("rejects an invalid industry before writing to the database", async () => {
+    stubEnv("production", { RAILWAY_PROJECT_ID: "fixture", RAILWAY_ENVIRONMENT_ID: "fixture" });
+    const { pool } = installPool("production");
+    const { app } = await import("../../src/server.js");
+    const response = await route(app, "post", "/api/contacts", { role: "admin" }, { industry: {} });
+    expect(response.code).toBe(400);
+    expect(pool.query).not.toHaveBeenCalled();
+  });
 });

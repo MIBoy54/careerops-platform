@@ -1,7 +1,14 @@
-import { normalizeWorkflowPatch, compatibilityStatusForCreate, legacyWorkflowDefaults } from './contactWorkflow.js';
+import {extraSelect,extras,validateExtras,plans,refresh} from './followUpStore.js';
+import {today} from './followUp.js';
+
+import { normalizeIndustryPatch } from "./contactIndustry.js";
+import { ageAwaitingContacts } from "./contactWorkflowAging.js";
+import { INTERVIEW_STAGES, POSITION_STATUSES, normalizeWorkflowPatch, compatibilityStatusForCreate, legacyWorkflowDefaults } from './contactWorkflow.js';
 import { latestQualityGates, createQualityGateLoader } from './qualityGates.js';
 import { snapshotConfig, createReadOnlySnapshotPool, createSnapshotSource, fetchSnapshot, createGuestSnapshots, snapshotBusinessRead } from './demoSnapshot.js';
 import { loadEnvironment, resolveEnvironment, createDatabaseRuntime } from "./environment.js";
+import {mountFeedback} from '../employerFeedback.js';
+import {mountNetwork} from "../network.js";
 import { requireAdmin } from "./adminAccess.js";
 import { createSessionTrendHandler } from "./sessionTrend.js";
 import { Octokit } from "@octokit/rest";
@@ -26,6 +33,7 @@ console.log("ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸ÃƒÂ¢Ã¢â€šÂ¬Ã‚�
 loadEnvironment(process.env, dotenv.config, path.resolve(__dirname, '..'));
 const environment = resolveEnvironment(process.env);
 const APP_ENV = environment.appEnv;
+const enhanced=(APP_ENV==='qa'||process.env.FOLLOW_UP_ENABLED==='true') && !['demo','test'].includes(APP_ENV);
 const DB_NAME = environment.database;
 const COMMIT_SHA = environment.buildCommitSha;
 const IS_SANDBOX = APP_ENV === "demo";
@@ -71,10 +79,10 @@ const STALE_THRESHOLD_MINUTES = 5;
 const app = express();
 // Railway's HTTPS edge is the immediate proxy. Never trust an arbitrary chain.
 // Production ingress must reach this listener through that edge only.
-if (APP_ENV === "production" || (IS_SANDBOX && entrySnapshotConfig)) app.set("trust proxy", 1);
+if (APP_ENV === "production" || APP_ENV === "qa" || (IS_SANDBOX && entrySnapshotConfig)) app.set("trust proxy", 1);
 
 app.use((req, res, next) => {
-  console.log(`REQ ${req.method} ${req.url}`);
+  console.log(`REQ ${req.method} ${req.path}`);
   next();
 });
 
@@ -130,7 +138,7 @@ app.get(/^\/src\/App\.js/, (req, res) => {
 
 app.get(/^\/src\/validateContact\.js/, (req, res) => {
   res.type("application/javascript");
-  res.sendFile(path.join(__dirname, "validateContact.js"));
+  res.sendFile("validateContact.js", {root:__dirname});
 });
 
 app.use(
@@ -144,9 +152,9 @@ app.use(
   })
 );;
 
-app.use(express.static(path.join(__dirname, "../ui")));
+if(APP_ENV!=="qa") app.use(express.static(path.join(__dirname, "../ui")));
 app.use((req, res, next) => {
-  console.log(`REQ ${req.method} ${req.url}`);
+  console.log(`REQ ${req.method} ${req.path}`);
   next();
 });
 
@@ -158,7 +166,7 @@ app.use(
     resave: false,
     saveUninitialized: false,
     cookie: {
-      secure: APP_ENV === "production" ? true : (IS_SANDBOX && entrySnapshotConfig ? "auto" : false),
+      secure: ["production","qa"].includes(APP_ENV) ? true : (IS_SANDBOX && entrySnapshotConfig ? "auto" : false),
       sameSite: "lax",
       ...(IS_SANDBOX && entrySnapshotConfig ? { maxAge: 60 * 60 * 1000 } : {}),
       httpOnly: true
@@ -166,6 +174,19 @@ app.use(
   })
 );
 
+if(APP_ENV==='qa'){
+  const {mountQA}=await import('../insights-dev/qa.mjs')
+  mountQA(app,pool)
+  app.use(express.static(path.join(__dirname,'../ui'),{index:false}))
+}
+const integratedDev=APP_ENV==='dev'&&process.env.INSIGHTS_INTEGRATED==='1'
+export const devPool=integratedDev?pool:null
+if(integratedDev)app.use((req,res,next)=>{
+  if(req.previewAdmin!==true)return res.sendStatus(403)
+  // The loopback preview gateway validates its HttpOnly session before dispatch.
+  req.session.user={id:1,full_name:'DEV administrator',email:'admin@example.invalid',role:'admin'}
+  next()
+})
 const guestSnapshots = IS_SANDBOX && entrySnapshotConfig
   ? createGuestSnapshots({ load: () => fetchSnapshot(entrySnapshotConfig) }) : null;
 
@@ -230,8 +251,11 @@ function rejectDemoWrite(res, action = "This action") {
 
   return true;
 }
+if((APP_ENV==='production'||APP_ENV==='qa'||integratedDev)&&!DEMO_MODE) mountFeedback(app,pool,requireAdmin);
+mountNetwork(app,{pool,production:(APP_ENV==="production" || APP_ENV==="qa" || integratedDev) && !DEMO_MODE,demo:IS_SANDBOX,config:entrySnapshotConfig,requireAuth});
+
 function requireAuth(req, res, next) {
-  console.log("requireAuth session user:", req.session.user);
+
 
   if (IS_SANDBOX) {
     if (!req.session.user) {
@@ -253,6 +277,7 @@ function requireAuth(req, res, next) {
 }
 
 app.post("/api/auth/register", async (req, res) => {
+  if(APP_ENV==="qa")return res.sendStatus(403)
   // LIVE uses its existing owner account; public account creation is disabled.
   if (APP_ENV === "production") {
     return res.status(403).json({ error: "Registration is disabled in production." });
@@ -433,7 +458,8 @@ app.get("/api/auth/me", requireAuth, async (req, res) => {
 
   res.json({
     user: req.session.user,
-    app_env: APP_ENV
+    app_env: APP_ENV,
+    follow_up_enabled: enhanced
   });
 });
 
@@ -516,6 +542,7 @@ try {
         role_category,
         hiring_stage,
         position_status,
+        DATE_FORMAT(interview_date, '%Y-%m-%d') AS interview_date,
         location,
         comp_range,
         status,
@@ -527,7 +554,8 @@ try {
         address,
         website,
         notes,
-        industry
+        industry,
+        entered_by ${enhanced?', '+extraSelect:''}
       FROM recruiter_tracker
       ORDER BY id DESC
     `);
@@ -537,7 +565,8 @@ try {
       ? rows.map(({ notes, ...contact }) => contact)
       : rows;
 
-    return res.json(visibleRows);
+    if(enhanced)res.set("X-Follow-Up","enabled");
+    return res.json(enhanced?await plans(pool,visibleRows):visibleRows);
   } catch (error) {
     console.error("GET /api/contacts failed:", error);
     return res.status(500).json({ error: "Failed to fetch contacts" });
@@ -548,7 +577,7 @@ const getLatestGates=createQualityGateLoader(octokit,{cacheMs:process.env.GITHUB
 app.get("/api/github/actions-summary", async (req, res) => {
   try {
     res.setHeader('Cache-Control','no-store');
-    res.json(isCIMode()
+    res.json((isCIMode()||integratedDev)
       ? await latestQualityGates({actions:{listWorkflowRuns:async()=>({data:{workflow_runs:[]}})}})
       : await getLatestGates());
   } catch (error) {
@@ -854,6 +883,11 @@ app.get("/api/reports/unemployment/export", requireAuth, async (req, res) => {
 
 app.post("/api/contacts", requireAuth, async (req, res) => {
   if (rejectDemoWrite(res)) return;
+  const industryPatch = normalizeIndustryPatch(req.body);
+  if (!industryPatch.valid) return res.status(400).json({ error: industryPatch.error });
+  req.body = { ...req.body, ...industryPatch.values };
+  const invalid=validateExtras(req.body);
+  if(invalid)return res.status(400).json({error:invalid});
   const workflow=normalizeWorkflowPatch(req.body);
   if(!workflow.valid)return res.status(400).json({error:workflow.errors.join(' ')});
   req.body={...req.body,...legacyWorkflowDefaults(req.body),...workflow.values};
@@ -905,6 +939,7 @@ app.post("/api/contacts", requireAuth, async (req, res) => {
       email,
       address,
       website,
+      industry,
       notes
     } = req.body;
 
@@ -930,8 +965,12 @@ app.post("/api/contacts", requireAuth, async (req, res) => {
         email,
         address,
         website,
-        notes
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        industry,
+        notes,
+        stage_entered_at,
+        interview_date,
+        entered_by ${enhanced?', '+Object.keys(extras(req,true)).join(','):''}
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, IF(? IS NULL, NULL, UTC_TIMESTAMP()), ?, ? ${enhanced?Object.keys(extras(req,true)).map(()=>", ?").join(""):""})
       `,
       [
         date_contacted || null,
@@ -952,7 +991,12 @@ app.post("/api/contacts", requireAuth, async (req, res) => {
         email || null,
         address || null,
         website || null,
-        notes || null
+        industry || null,
+        notes || null,
+        hiring_stage || null,
+        req.body.interview_date ?? null,
+        workflow.values.entered_by ?? null,
+        ...(enhanced?Object.values(extras(req,true)):[])
       ]
     );
 
@@ -1046,6 +1090,11 @@ app.post("/api/validation-runs/start", requireAdmin, async (req, res) => {
 
 app.put("/api/contacts/:id", requireAuth, async (req, res) => {
   if (rejectDemoWrite(res)) return;
+  const industryPatch = normalizeIndustryPatch(req.body);
+  if (!industryPatch.valid) return res.status(400).json({ error: industryPatch.error });
+  req.body = { ...req.body, ...industryPatch.values };
+  const invalid=validateExtras(req.body);
+  if(invalid)return res.status(400).json({error:invalid});
   const workflow=normalizeWorkflowPatch(req.body);
   if(!workflow.valid)return res.status(400).json({error:workflow.errors.join(' ')});
   req.body={...req.body,...workflow.values};
@@ -1101,6 +1150,7 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
       email,
       address,
       website,
+      industry,
       notes
     } = req.body;
     
@@ -1109,7 +1159,7 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
       finalReportedUnemployment = "Yes";
     }
 
-    await pool.query(
+    const [saved]= await pool.query(
       `
         UPDATE recruiter_tracker
         SET
@@ -1119,6 +1169,8 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
           role_level = ?,
           role_type = CASE WHEN ? THEN ? ELSE role_type END,
           role_category = CASE WHEN ? THEN ? ELSE role_category END,
+          stage_entered_at = CASE WHEN ? AND NOT (hiring_stage <=> ?) THEN IF(? IS NULL, NULL, UTC_TIMESTAMP()) ELSE stage_entered_at END,
+          interview_date = CASE WHEN ? THEN ? WHEN ? AND NOT (hiring_stage <=> ?) THEN NULL ELSE interview_date END,
           hiring_stage = CASE WHEN ? THEN ? ELSE hiring_stage END,
           position_status = CASE WHEN ? THEN ? ELSE position_status END,
           location = ?,
@@ -1126,13 +1178,17 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
           status = CASE WHEN ? THEN ? ELSE status END,
           relationship_status = ?,
           reported_to_unemployment = CASE WHEN ? THEN ? ELSE reported_to_unemployment END,
-          follow_up_date = ?,
+          follow_up_date = CASE WHEN ? THEN ? ELSE follow_up_date END,
           phone = ?,
           email = ?,
           address = ?,
           website = ?,
-          notes = ?
-        WHERE id = ?
+          industry = CASE WHEN ? THEN ? ELSE industry END,
+          notes = ?,
+          entered_by = CASE WHEN ? THEN ? ELSE entered_by END
+          ${enhanced?", "+Object.keys(extras(req)).map(k=>k+" = ?").join(", "):""}
+          ${enhanced&&req.body.log_follow_up==="yes"?", follow_up_count=follow_up_count+1,last_follow_up_date=?,expected_decision_date=NULL,follow_up_override=NULL":""}
+        WHERE id = ? ${enhanced&&req.body.workflow_version!=null?"AND workflow_version=?":""}
       `,
       [
         date_contacted || null,
@@ -1141,6 +1197,9 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
         role_level || null,
         Object.hasOwn(req.body,'role_type'), role_type || null,
         Object.hasOwn(workflow.values,'role_category'), role_category ?? null,
+        Object.hasOwn(workflow.values,'hiring_stage'), hiring_stage ?? null, hiring_stage ?? null,
+        Object.hasOwn(workflow.values,'interview_date'), req.body.interview_date ?? null,
+        Object.hasOwn(workflow.values,'hiring_stage'), hiring_stage ?? null,
         Object.hasOwn(workflow.values,'hiring_stage'), hiring_stage ?? null,
         Object.hasOwn(workflow.values,'position_status'), position_status ?? null,
         location || null,
@@ -1149,16 +1208,21 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
         relationship_status || null,
         Object.hasOwn(req.body,'reported_unemployment') || String(status||'').trim().toLowerCase()==='submitted',
         finalReportedUnemployment,
-        next_follow_up_date || null,
+        Object.hasOwn(req.body,"next_follow_up_date"), next_follow_up_date || null,
         phone || null,
         email || null,
         address || null,
         website || null,
+        Object.hasOwn(req.body, "industry"), industry || null,
         notes || null,
-        id
+        Object.hasOwn(workflow.values, 'entered_by')&&!enhanced, workflow.values.entered_by ?? null,
+        ...(enhanced?Object.values(extras(req)):[]),
+        ...(enhanced&&req.body.log_follow_up==='yes'?[today()]:[]),
+        id,...(enhanced&&req.body.workflow_version!=null?[req.body.workflow_version]:[])
       ]
     );
 
+    if(enhanced&&!saved.affectedRows)return res.status(409).json({error:"Contact changed. Reload before saving."});
     res.json({ message: "Contact updated successfully" });
   } catch (error) {
     console.error("PUT /api/contacts/:id failed:", error);
@@ -1204,6 +1268,32 @@ app.put("/api/contacts/:id", requireAuth, async (req, res) => {
         res.status(500).json({ error: "Heartbeat failed" });
       }
     });
+
+app.patch("/api/contacts/:id/interview-status", requireAdmin, async (req, res) => {
+  if (rejectDemoWrite(res)) return;
+  const { stage, previousStatus, status } = req.body;
+  if (!INTERVIEW_STAGES.includes(stage) || !POSITION_STATUSES.includes(status) ||
+      (previousStatus !== null && typeof previousStatus !== "string")) {
+    return res.status(400).json({ error: "Invalid interview status update" });
+  }
+  try {
+    if (isCIMode()) {
+      const contact = inMemoryContacts.find(row => row.id === Number(req.params.id));
+      if (contact?.hiring_stage === stage && (contact.position_status ?? null) === previousStatus) {
+        contact.position_status = status;
+        return res.sendStatus(204);
+      }
+    } else {
+      const [result] = await pool.query("UPDATE recruiter_tracker SET position_status = ?"+(enhanced?",updated_by=?":"")+" WHERE id = ? AND hiring_stage = ? AND position_status <=> ?",
+        [status,...(enhanced?[extras(req).updated_by]:[]), req.params.id, stage, previousStatus]);
+      if (result.affectedRows) return res.sendStatus(204);
+    }
+    return res.status(409).json({ error: "The contact changed. Reload and try again." });
+  } catch (error) {
+    console.error("Interview status update failed:", error.code);
+    return res.status(500).json({ error: "Could not update position status" });
+  }
+});
 
 app.delete("/api/contacts/:id", requireAuth, async (req, res) => {
   if (rejectDemoWrite(res)) return;
@@ -1926,6 +2016,7 @@ if (APP_ENV === "production" && environment.demoSyncEnabled && demoPool) {
         email,
         address,
         website,
+        industry,
         notes
       FROM recruiter_tracker
       WHERE TRIM(company) = TRIM(?)
@@ -1989,5 +2080,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const bindHost = APP_ENV === "dev" || APP_ENV === "test" ? "127.0.0.1" : "0.0.0.0";
   app.listen(PORT, bindHost, () => {
     console.log(`Server running on port ${PORT}`);
+    if (APP_ENV === "production" && (enhanced||process.env.CONTACT_GHOSTING_ENABLED === "true")) {
+      const ageContacts = () => (enhanced?refresh(pool):ageAwaitingContacts(pool))
+        .catch(error => console.error("Contact aging failed:", error.code));
+      void ageContacts();
+      setInterval(ageContacts, 60 * 60 * 1000).unref();
+    }
   });
 }
