@@ -178,6 +178,8 @@ const guestSnapshots = IS_SANDBOX && entrySnapshotConfig
   ? createGuestSnapshots({ load: () => fetchSnapshot(entrySnapshotConfig) }) : null;
 
 if (APP_ENV === 'production' && entrySnapshotConfig) {
+  const {mountInsights}=await import('../customerInsights.js')
+  mountInsights(app,pool,entrySnapshotConfig.token)
   const snapshotPool = await createReadOnlySnapshotPool(mysql, environment.primary, entrySnapshotConfig);
   app.get('/internal/demo-snapshot', createSnapshotSource({ pool: snapshotPool, token: entrySnapshotConfig.token }));
 }
