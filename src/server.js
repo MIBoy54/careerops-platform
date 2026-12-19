@@ -177,6 +177,13 @@ app.use(
 if(APP_ENV==='qa'){
   const {mountQA}=await import('../insights-dev/qa.mjs')
   mountQA(app,pool)
+  // Use only the QA schema and a QA-only relay key for the shared administrator interface.
+  const {mountInsights}=await import('../customerInsights.js')
+  const qaPool={
+    query:sql=>pool.query(sql.replaceAll('customer_visits','qa_visits').replaceAll('customer_feedback','qa_feedback')),
+    execute:(sql,args)=>pool.execute(sql.replaceAll('customer_visits','qa_visits').replaceAll('customer_feedback','qa_feedback'),args)
+  }
+  mountInsights(app,qaPool,process.env.SESSION_SECRET)
   app.use(express.static(path.join(__dirname,'../ui'),{index:false}))
 }
 const integratedDev=APP_ENV==='dev'&&process.env.INSIGHTS_INTEGRATED==='1'
@@ -191,6 +198,8 @@ const guestSnapshots = IS_SANDBOX && entrySnapshotConfig
   ? createGuestSnapshots({ load: () => fetchSnapshot(entrySnapshotConfig) }) : null;
 
 if (APP_ENV === 'production' && entrySnapshotConfig) {
+  const {mountInsights}=await import('../customerInsights.js')
+  mountInsights(app,pool,entrySnapshotConfig.token)
   const snapshotPool = await createReadOnlySnapshotPool(mysql, environment.primary, entrySnapshotConfig);
   app.get('/internal/demo-snapshot', createSnapshotSource({ pool: snapshotPool, token: entrySnapshotConfig.token }));
 }
@@ -2080,7 +2089,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const bindHost = APP_ENV === "dev" || APP_ENV === "test" ? "127.0.0.1" : "0.0.0.0";
   app.listen(PORT, bindHost, () => {
     console.log(`Server running on port ${PORT}`);
-    if (APP_ENV === "production" && (enhanced||process.env.CONTACT_GHOSTING_ENABLED === "true")) {
+    if (["production","qa"].includes(APP_ENV) && (enhanced||process.env.CONTACT_GHOSTING_ENABLED === "true")) {
       const ageContacts = () => (enhanced?refresh(pool):ageAwaitingContacts(pool))
         .catch(error => console.error("Contact aging failed:", error.code));
       void ageContacts();

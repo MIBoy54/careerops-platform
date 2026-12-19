@@ -33,6 +33,14 @@ function isAdminUser() {
 console.log("FRONTEND APP_ENV:", globalThis.APP_ENV || "not set");
 
 function applyRoleBasedAccess() {
+  if(APP_ENV==='production' && isCurrentUserAdmin() && !document.getElementById('customerInsightsLink')){
+    const link=document.createElement('a')
+    link.id='customerInsightsLink'
+    link.textContent='Customer Insights'
+    link.href='/customer-insights'
+    link.style.cssText='display:block;padding:10px;background:#176435;color:white;text-align:center;border-radius:8px'
+    document.querySelector('.nav-list')?.append(link)
+  }
   const admin = isAdminUser();
 
   const isDemo =
@@ -1114,7 +1122,7 @@ function showHiringResults(stage) {
   const message = dialog.querySelector("[role=status]");
   message.textContent = "";
   body.replaceChildren();
-  const editable = APP_ENV === "production" && canWriteDatabase();
+  const editable = ["production","qa"].includes(APP_ENV) && canWriteDatabase();
   dialog.querySelector("#interviewEditHeader").hidden = !editable;
   const interview = INTERVIEW_STAGES.includes(stage);
 
