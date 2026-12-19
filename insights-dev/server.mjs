@@ -15,7 +15,7 @@ const pages=['Home','Dashboard','Opportunities','Contact Status','Detail Viewer'
 const states=['Received','Reviewed','Approved','In Development','Testing','Released','Duplicate','Deferred','Declined']
 db.exec('CREATE TABLE IF NOT EXISTS sample_contacts(id INTEGER PRIMARY KEY,company TEXT,role TEXT,stage TEXT)')
 const sessions=new Map()
-const assets={'/demo':'index.html','/dev':'switch.html','/prod':'prod.html','/prod.js':'prod.js','/':'index.html','/admin':'admin.html','/style.css':'style.css','/app.js':'app.js','/admin.js':'admin.js','/track.js':'track.js'}
+const assets={'/favicon.svg':'favicon.svg','/careerops.png':'careerops.png','/demo':'index.html','/dev':'switch.html','/prod':'prod.html','/prod.js':'prod.js','/':'index.html','/admin':'admin.html','/style.css':'style.css','/app.js':'app.js','/admin.js':'admin.js','/track.js':'track.js'}
 const limits=new Map()
 const valid=s=>typeof s==='string'&&/^[a-f0-9-]{36}$/.test(s)
 const num=(n,m=100000)=>Number.isInteger(n)&&n>=0&&n<=m
@@ -32,7 +32,7 @@ const server=createServer(async(req,res)=>{
  const auth=sessions.get(token)>Date.now()
  if(req.method==='GET'&&Object.hasOwn(assets,path)){
   const f=path==='/prod'&&!auth?'signin.html':assets[path]
-  res.setHeader('Content-Type',({'html':'text/html',js:'text/javascript',css:'text/css'})[f.split('.').pop()]+'; charset=utf-8')
+  res.setHeader('Content-Type',({'html':'text/html',js:'text/javascript',css:'text/css',png:'image/png',svg:'image/svg+xml'})[f.split('.').pop()]+'; charset=utf-8')
   return res.end(readFileSync(new URL(f,dir)))
  }
  if(req.method!=='POST'||req.headers.origin!=='http://'+host||req.headers['content-type']!=='application/json')return send(403,{})

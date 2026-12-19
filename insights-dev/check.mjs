@@ -24,6 +24,15 @@ try{
  await p.getByText('View sample results').click()
  await p.keyboard.press('Escape')
  assert.equal((await report()).visits.length,0)
+ for(const width of [375,1280]){
+  await p.setViewportSize({width,height:840})
+  for(const route of ['/dev','/demo','/prod','/admin']){
+   await p.goto(base+route)
+   assert.ok(await p.locator('.brand img').evaluate(i=>i.naturalWidth>0&&i.alt==='CareerOps'&&document.documentElement.scrollWidth<=innerWidth))
+   assert.equal(await p.locator('link[rel=icon]').getAttribute('href'),'/favicon.svg')
+  }
+ }
+ assert.ok((await fetch(base+'/favicon.svg')).ok)
  await p.goto(base+'/#Privacy')
  await p.getByText('Allow analytics').click()
  assert.equal((await report()).visits.length,0)
@@ -65,6 +74,7 @@ try{
  await p.goto(base+'/prod')
  await p.locator('#code').fill(key)
  await p.locator('#signin button').click()
+ assert.ok(await p.locator('.brand img').evaluate(i=>i.naturalWidth>0))
  await p.getByText('Add contact',{exact:true}).click()
  await p.locator('[name=company]').fill('Sample')
  await p.locator('[name=role]').fill('Test Lead')
