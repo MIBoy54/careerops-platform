@@ -33,7 +33,7 @@ console.log("ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸ÃƒÂ¢Ã¢â€šÂ¬Ã‚�
 loadEnvironment(process.env, dotenv.config, path.resolve(__dirname, '..'));
 const environment = resolveEnvironment(process.env);
 const APP_ENV = environment.appEnv;
-const enhanced=process.env.FOLLOW_UP_ENABLED==='true' && !['demo','test'].includes(APP_ENV);
+const enhanced=(APP_ENV==='qa'||process.env.FOLLOW_UP_ENABLED==='true') && !['demo','test'].includes(APP_ENV);
 const DB_NAME = environment.database;
 const COMMIT_SHA = environment.buildCommitSha;
 const IS_SANDBOX = APP_ENV === "demo";
@@ -79,7 +79,7 @@ const STALE_THRESHOLD_MINUTES = 5;
 const app = express();
 // Railway's HTTPS edge is the immediate proxy. Never trust an arbitrary chain.
 // Production ingress must reach this listener through that edge only.
-if (APP_ENV === "production" || (IS_SANDBOX && entrySnapshotConfig)) app.set("trust proxy", 1);
+if (APP_ENV === "production" || APP_ENV === "qa" || (IS_SANDBOX && entrySnapshotConfig)) app.set("trust proxy", 1);
 
 app.use((req, res, next) => {
   console.log(`REQ ${req.method} ${req.path}`);
@@ -152,7 +152,7 @@ app.use(
   })
 );;
 
-app.use(express.static(path.join(__dirname, "../ui")));
+if(APP_ENV!=="qa") app.use(express.static(path.join(__dirname, "../ui")));
 app.use((req, res, next) => {
   console.log(`REQ ${req.method} ${req.path}`);
   next();
@@ -166,7 +166,7 @@ app.use(
     resave: false,
     saveUninitialized: false,
     cookie: {
-      secure: APP_ENV === "production" ? true : (IS_SANDBOX && entrySnapshotConfig ? "auto" : false),
+      secure: ["production","qa"].includes(APP_ENV) ? true : (IS_SANDBOX && entrySnapshotConfig ? "auto" : false),
       sameSite: "lax",
       ...(IS_SANDBOX && entrySnapshotConfig ? { maxAge: 60 * 60 * 1000 } : {}),
       httpOnly: true
@@ -174,6 +174,11 @@ app.use(
   })
 );
 
+if(APP_ENV==='qa'){
+  const {mountQA}=await import('../insights-dev/qa.mjs')
+  mountQA(app,pool)
+  app.use(express.static(path.join(__dirname,'../ui'),{index:false}))
+}
 const integratedDev=APP_ENV==='dev'&&process.env.INSIGHTS_INTEGRATED==='1'
 export const devPool=integratedDev?pool:null
 if(integratedDev)app.use((req,res,next)=>{
@@ -246,8 +251,8 @@ function rejectDemoWrite(res, action = "This action") {
 
   return true;
 }
-if((APP_ENV==='production'||integratedDev)&&!DEMO_MODE) mountFeedback(app,pool,requireAdmin);
-mountNetwork(app,{pool,production:(APP_ENV==="production" || integratedDev) && !DEMO_MODE,demo:IS_SANDBOX,config:entrySnapshotConfig,requireAuth});
+if((APP_ENV==='production'||APP_ENV==='qa'||integratedDev)&&!DEMO_MODE) mountFeedback(app,pool,requireAdmin);
+mountNetwork(app,{pool,production:(APP_ENV==="production" || APP_ENV==="qa" || integratedDev) && !DEMO_MODE,demo:IS_SANDBOX,config:entrySnapshotConfig,requireAuth});
 
 function requireAuth(req, res, next) {
 
@@ -272,6 +277,7 @@ function requireAuth(req, res, next) {
 }
 
 app.post("/api/auth/register", async (req, res) => {
+  if(APP_ENV==="qa")return res.sendStatus(403)
   // LIVE uses its existing owner account; public account creation is disabled.
   if (APP_ENV === "production") {
     return res.status(403).json({ error: "Registration is disabled in production." });
