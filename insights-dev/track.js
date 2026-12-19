@@ -1,0 +1,55 @@
+const uuid=()=>crypto.randomUUID()
+const now=()=>Date.now()
+const internal=location.search.includes('internal=1')||navigator.webdriver
+export const allowed=()=>!internal&&localStorage.analytics==='yes'
+let row,last=now(),tick=last,current='Home',lastTarget,burst=[]
+function count(){
+ const t=now()
+ if(row&&active)row.ms+=Math.max(0,Math.min(t,last+60000)-tick)
+ tick=t
+}
+let active=!document.hidden&&document.hasFocus()
+function flush(){
+ count()
+ if(row&&allowed())fetch('/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(row),keepalive:true}).catch(()=>{})
+}
+export function page(name){
+ flush()
+ current=name
+ row=null
+ if(!allowed())return
+ const t=now()
+ if(!sessionStorage.sid||t-Number(sessionStorage.activity)>1800000)sessionStorage.sid=uuid()
+ sessionStorage.activity=t
+ last=tick=t
+ const origin=document.referrer?new URL(document.referrer).hostname:''
+ row={id:uuid(),visitor:localStorage.visitor||=uuid(),sid:sessionStorage.sid,page:name,
+ device:innerWidth<760?'Mobile':'Desktop',source:!origin?'Direct':/(^|\.)linkedin\.com$/.test(origin)?'LinkedIn':'Other',
+ ms:0,clicks:0,rapid:0,errors:0,load:Math.round(performance.getEntriesByType('navigation')[0]?.loadEventEnd||0),startedForm:0,submitted:0}
+ flush()
+}
+function activity(e){
+ if(!allowed()){row=null;return}
+ count()
+ if(!row||now()-last>=1800000)page(current)
+ last=Number(sessionStorage.activity=now())
+ if(e.type==='click'){
+  row.clicks++
+  burst=lastTarget===e.target?burst.filter(t=>last-t<2000):[]
+  lastTarget=e.target;burst.push(last)
+  if(burst.length===3)row.rapid++
+ }
+ if(e.type==='input'&&e.target.closest('#response'))row.startedForm=1
+}
+for(const type of ['click','keydown','pointermove','scroll','input','touchstart'])addEventListener(type,activity,{capture:true,passive:true})
+for(const type of ['visibilitychange','blur','focus','pagehide','pageshow'])addEventListener(type,()=>{
+ flush();active=!document.hidden&&document.hasFocus()&&type!=='pagehide'
+},true)
+setInterval(()=>{if(active&&now()-last<75000)flush()},15000)
+for(const type of ['error','unhandledrejection'])addEventListener(type,()=>{if(row)row.errors++})
+export function submitted(){if(row){row.submitted=1;flush()}}
+export function consent(yes){
+ localStorage.analytics=yes?'yes':'no'
+ if(!yes){row=null;delete localStorage.visitor;delete sessionStorage.sid}
+ else page(current)
+}
