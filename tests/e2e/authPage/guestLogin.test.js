@@ -44,6 +44,7 @@ test('guest session must really belong to DEMO', async ({ page }) => {
 test('mobile navigation leaves full-width content below the sidebar', async ({ page }) => {
   await page.setViewportSize({width:390,height:844});
   await login(page);
+  await page.locator('#exploreMenu summary').click();
   await page.locator('[data-target=weeklyReportHistorySection]').click();
   const main=await page.locator('.main-content').boundingBox();
   const sidebar=await page.locator('.sidebar').boundingBox();

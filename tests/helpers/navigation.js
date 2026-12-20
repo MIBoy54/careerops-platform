@@ -3,6 +3,7 @@ import { waitForAppReady } from "./readiness.js";
 
 async function goToSection(page, sectionId) {
   await waitForAppReady(page);
+  await page.locator('#exploreMenu summary').click();
   await page.locator(`[data-target="${sectionId}"]`).click();
   const section = page.locator(`#${sectionId}`);
   await expect(section).toHaveClass(/active-section/);

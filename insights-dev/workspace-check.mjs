@@ -25,6 +25,7 @@ try{
   assert.equal(await p.getByText('Customer Insights',{exact:true}).count(),role==='admin'?1:0)
   for(const button of await p.locator('button[data-target]').all()){
    const target=await button.getAttribute('data-target')
+   if(await p.locator('#exploreMenu:not([open])').count())await p.locator('#exploreMenu summary').click()
    if(!await button.isVisible()){console.log(role,target,'hidden');continue}
    await button.click()
    await p.locator('#'+target+'.active-section').waitFor()

@@ -26,6 +26,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Verify promotion order and shared release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/verify-promotion.mjs
+
       - name: Use Node
         uses: actions/setup-node@v4
         with:
