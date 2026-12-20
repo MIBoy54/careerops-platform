@@ -5,6 +5,7 @@ test("generating a weekly report enables export history flow", async ({ page }) 
   await login(page);
 
   // Go to Saved Contacts
+  await page.locator('#exploreMenu summary').click();
   await page.getByTestId("saved-contacts-nav").click();
 
   const rows = page.locator("#contactsTable tbody tr");
@@ -48,6 +49,7 @@ test("generating a weekly report enables export history flow", async ({ page }) 
     .click();
 
   // Navigate to Weekly Report History
+  await page.locator('#exploreMenu summary').click();
   await page
     .getByRole("button", {
       name: /weekly report history/i

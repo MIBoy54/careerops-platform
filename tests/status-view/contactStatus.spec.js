@@ -23,6 +23,7 @@ test('totals, filters, badges, keyboard sorting and selections agree',async({pag
  });
  await page.goto('http://careerops.test/');
  await expect(page.locator('html')).toHaveAttribute('data-careerops-ready','true');
+ await page.locator('#exploreMenu summary').click();
  await page.getByTestId('saved-contacts-nav').click();
  await expect(page.locator('#contactVisibleCount')).toHaveText('Showing 4 of 4 records');
  await expect(page.locator('#contactsTable tbody tr')).toHaveCount(4);

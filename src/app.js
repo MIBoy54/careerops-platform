@@ -9,6 +9,15 @@ import { contactStatusBucket, INTERVIEW_STAGES, POSITION_STATUSES } from './cont
 import { createSessionTrendLoader } from "./sessionTrendChart.js";
 console.log("app.js loaded");
 let APP_ENV = "production";
+const exploreMenu = document.getElementById('exploreMenu');
+if (exploreMenu) {
+  document.addEventListener('click',e=>{
+    if(!exploreMenu.querySelector('summary').contains(e.target) && !e.target.closest('#exploreMenu input')) exploreMenu.open=false;
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&exploreMenu.open){exploreMenu.open=false;exploreMenu.querySelector('summary').focus()}
+  });
+}
 let followUpEnabled=false;
 
 import { validateContact } from "./validateContact.js";
@@ -359,6 +368,19 @@ async function loadQualityGateSummary() {
     }
 
     const gates = await response.json();
+    document.getElementById('devGateWarning')?.remove();
+    const devGate=gates.find(g=>g.environment==='DEV');
+    const later=gates.filter(g=>g.environment!=='DEV'&&g.status==='success');
+    const behind=later.some(g=>g.release && devGate?.release
+      ? g.release>devGate.release
+      : Date.parse(g.completedAt)-Date.parse(devGate?.completedAt)>86400000);
+    if(behind||devGate?.status!=='success'){
+      const note=document.createElement('div');
+      note.id='devGateWarning';
+      note.setAttribute('role','status');
+      note.textContent=behind?'DEV validation trails a downstream release. Check the develop branch before promoting.':'DEV validation is pending or unavailable. Check the latest run before promoting.';
+      container.before(note);
+    }
 
     console.log("QUALITY GATES:", gates);
     const checked = document.getElementById("qualityGateCheckedAt");

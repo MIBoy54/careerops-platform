@@ -861,6 +861,7 @@ describe('enabled snapshot lifecycle HTTP acceptance', () => {
           await second.goto(request.baseURL+'/login.html');await second.locator('#guestLogin').click();
           await second.waitForURL(request.baseURL+'/');
           expect((await(await b.request.get(request.baseURL+'/api/contacts')).json())[0].company).toBe('Visitor B synthetic employer');
+          await page.locator('#exploreMenu summary').click();
           await page.getByTestId('saved-contacts-nav').click();
           await vi.waitFor(async()=>expect(await page.locator('#refreshProdView').isVisible()).toBe(true));
           expect(await page.locator('#prodViewCapturedAt').textContent()).not.toBe('Loading…');
