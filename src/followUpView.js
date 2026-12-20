@@ -1,3 +1,4 @@
+import {createMailDraft} from './mailDraftView.js';
 import {stageLabel} from './contactWorkflow.js';
 export function arrange(form){
  if(form.querySelector('#planSummary'))return;
@@ -22,17 +23,7 @@ export function arrange(form){
    box.append(label,input);grid.append(box);
  }
  const info=document.createElement('p');info.id='planSummary';info.setAttribute('role','status');
- const draft=document.createElement('details');
- draft.innerHTML='<summary>Review a draft · no email sent</summary><label>Message type<select><option>Follow-up</option><option>Interview thank-you</option></select></label><textarea rows="5" aria-label="Draft message"></textarea>';
- const renderDraft=()=>{
-  const who=form.elements.recruiter_name.value||'there';
-  const role=form.elements.role_title.value||'the opportunity';
-  const company=form.elements.company.value;
-  draft.querySelector('textarea').value='Hi '+who+',\n\n'+(draft.querySelector('select').selectedIndex?'Thank you for taking the time to discuss '+role+' at '+company+'. I appreciated learning about the team and would welcome the chance to continue the conversation.':'I’m following up on '+role+' at '+company+'. Is there an update on timing or next steps?')+'\n\nBest,\nBruce';
- };
- draft.querySelector('select').onchange=renderDraft;
- draft.ontoggle=()=>{if(draft.open)renderDraft()};
- form.addEventListener('reset',()=>{draft.open=false;draft.querySelector('textarea').value=''});
+ const draft=createMailDraft(form);
  const log=document.createElement('label');
  log.innerHTML='<input type="checkbox" name="log_follow_up" value="yes"> Log a follow-up already sent today';
  const expand=document.createElement('button');expand.type='button';expand.textContent='Expand all';
