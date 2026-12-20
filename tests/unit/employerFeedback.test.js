@@ -1,6 +1,6 @@
 import {it,expect,vi} from 'vitest';
 import {classify,safeLink,processFeedback,mountFeedback} from '../../employerFeedback.js';
-import {groups,sample} from '../../src/feedbackView.js';
+import {groups} from '../../src/feedbackView.js';
 const c={id:4,workflow_version:2,hiring_stage:'Applied',position_status:'Awaiting Decision'};
 const e={role:'Tester',kind:'Rejected',id:4,version:2,day:'2026-01-02'};
 it('requires one current match',()=>{
@@ -22,7 +22,7 @@ it('protects the feed and separates sample assessments from interviews',()=>{
  mountFeedback({get},{},guard);
  expect(get.mock.calls[0][1]).toBe(guard);
  expect(safeLink('https://mail.google.com.example.org')).toBeNull();
- const sets=Object.fromEntries(groups(sample()));
+ const sets=Object.fromEntries(groups({today:'2026-12-20',rows:[{day:'2026-12-20',kind:'Technical Assessment',result:'Updated',filed:true}]}));
  expect(sets['Interview invitations']).toHaveLength(0);
  expect(sets['Technical Assessment']).toHaveLength(1);
 });
