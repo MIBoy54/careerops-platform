@@ -14,7 +14,15 @@ export async function latestQualityGates(octokit,now=Date.now){
       const finish=run.status==='completed'?Date.parse(run.updated_at):now();
       const duration=!['queued','waiting','pending','requested'].includes(status)&&Number.isFinite(start)&&Number.isFinite(finish)
         ?Math.max(0,Math.floor((finish-start)/1000))+'s':null;
-      return {environment,branch,status,workflow:run.display_title||run.name||'CareerOps CI',
+      let release=null
+      if(octokit.repos?.getContent && run.head_sha){
+        try{
+          const receipt=await octokit.repos.getContent({owner:'MIBoy54',repo:'careerops-platform',ref:run.head_sha,path:'.github/release.json'})
+          const v=JSON.parse(Buffer.from(receipt.data.content,'base64').toString()).version
+          if(Number.isSafeInteger(v))release=v
+        }catch{/* Earlier builds have no release file. Keep the actual run visible. */}
+      }
+      return {environment,branch,status,release,workflow:run.display_title||run.name||'CareerOps CI',
         runNumber:run.run_number,commit:String(run.head_sha||'').slice(0,7)||'—',
         completedAt:run.run_started_at||run.created_at||null,duration};
     }catch{return empty;}

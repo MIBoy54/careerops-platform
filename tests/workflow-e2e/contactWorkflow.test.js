@@ -2,6 +2,7 @@
 import {test,expect} from '@playwright/test';
 import {login} from '../helpers/auth.js';
 async function find(page,id){
+ await page.locator('#exploreMenu summary').click();
  await page.locator('[data-target="contactFormSection"]').click();
  await page.locator('#company').fill('WF');
  await page.locator('[data-contact-id="'+id+'"]').click();
@@ -14,6 +15,7 @@ test('owner creates independent workflow fields, edits stages and filters Hired 
  });
  await login(page);let id;
  try{
+  await page.locator('#exploreMenu summary').click();
   await page.locator('[data-target="contactFormSection"]').click();
   expect(await page.locator('#role_category option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean))).toEqual(['Consultant','Individual Contributor','Leadership']);
   expect(await page.locator('#hiring_stage option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean))).toEqual(["Applied","Submitted","AI / Automated Screening","Recruiter Interview","HR Interview","Technical Assessment","1st Interview","2nd Interview","3rd Interview","Final Interview","Offer Letter"]);
@@ -54,9 +56,11 @@ test('owner creates independent workflow fields, edits stages and filters Hired 
   await expect(page.locator('#company')).toHaveValue('');
   const record=(await(await page.request.get('/api/contacts')).json()).find(row=>row.id===id);
   expect(record).toMatchObject({hiring_stage:'1st Interview',position_status:'Hired',role_category:'Individual Contributor',status:'Interviewing',reported_unemployment:'No'});
+  await page.locator('#exploreMenu summary').click();
   await page.locator('[data-target="savedContactsSection"]').click();await page.locator('#positionFilter').selectOption('Hired');
   await expect(page.locator('#contactsTable')).toContainText(company);
   await page.locator('#positionFilter').selectOption('Awaiting Decision');await expect(page.locator('#contactsTable')).not.toContainText(company);
+  await page.locator('#exploreMenu summary').click();
   await page.locator('[data-target="dashboardSection"]').click();
   await expect(page.locator('#careerDash')).toContainText('Hired');
   await expect(page.locator('#dashboardContactTotals')).toHaveCount(0);
@@ -99,6 +103,7 @@ test('guest can view canonical fields but cannot change or save them',async({pag
  await page.goto('/');await expect(page.locator('html')).toHaveAttribute('data-careerops-ready','true');await expect(page.locator('#dashboardKpiInterviews')).toHaveText('1');
  await expect(page.locator('#dashboardKpiInterviewRate')).toHaveText('100.0%');
  await expect(page.locator('#dashboardOpenInterviews')).toHaveText('0');
+ await page.locator('#exploreMenu summary').click();
  await page.locator('[data-target="dashboardSection"]').click();
  await page.locator('#careerDash .dashBar').filter({hasText:'HR Interview'}).click();
  const results=page.getByRole('dialog',{name:'HR Interview results'});
@@ -120,6 +125,7 @@ test('follow-up queue opens a contact and records a response without sending out
  });
  await page.route('**/api/contacts',route=>route.fulfill({json:[contact]}));
  await login(page);
+ await page.locator('#exploreMenu summary').click();
  await page.locator('[data-target="dashboardSection"]').click();
  await expect(page.locator('#dashboardSection time[datetime="2026-02-10"]')).toHaveText('10 Feb 2026');
  await expect(page.locator('#dashUpdated')).toContainText('Last updated');

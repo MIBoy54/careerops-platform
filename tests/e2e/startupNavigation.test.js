@@ -70,6 +70,7 @@ for (const analyticsStatus of [200, 500]) {
       // This request begins after real navigation handlers are registered.
       await requested;
       await expect(page.locator("html")).not.toHaveAttribute("data-careerops-ready", "true");
+      await page.locator('#exploreMenu summary').click();
       await page.getByTestId("saved-contacts-nav").click();
       const savedContacts = page.locator("#savedContactsSection");
       await expect(savedContacts).toHaveClass(/active-section/);
