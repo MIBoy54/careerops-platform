@@ -1189,3 +1189,7 @@ h2 {
 .network-body input[type=checkbox] {width:auto}
 .network-body summary {cursor:pointer}
 .network-body [role=alert] {color:#982b19}
+
+.contact-status-scroll{max-width:100%;overflow-x:scroll;scrollbar-gutter:stable;padding-bottom:12px}
+.contact-status-scroll #contactsTable{min-width:1000px;width:100%}
+#unemploymentExportBtn:disabled{display:inline-block;opacity:.55;cursor:not-allowed}

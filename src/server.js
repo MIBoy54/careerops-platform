@@ -1,6 +1,7 @@
 import {extraSelect,extras,validateExtras,plans,refresh} from './followUpStore.js';
 import {today} from './followUp.js';
 
+import { captureFeedback } from './feedbackSnapshot.js';
 import { normalizeIndustryPatch } from "./contactIndustry.js";
 import { ageAwaitingContacts } from "./contactWorkflowAging.js";
 import { INTERVIEW_STAGES, POSITION_STATUSES, normalizeWorkflowPatch, compatibilityStatusForCreate, legacyWorkflowDefaults } from './contactWorkflow.js';
@@ -201,7 +202,7 @@ if (APP_ENV === 'production' && entrySnapshotConfig) {
   const {mountInsights}=await import('../customerInsights.js')
   mountInsights(app,pool,entrySnapshotConfig.token)
   const snapshotPool = await createReadOnlySnapshotPool(mysql, environment.primary, entrySnapshotConfig);
-  app.get('/internal/demo-snapshot', createSnapshotSource({ pool: snapshotPool, token: entrySnapshotConfig.token }));
+  app.get('/internal/demo-snapshot', createSnapshotSource({ pool: snapshotPool, token: entrySnapshotConfig.token, feedback: () => captureFeedback(pool) }));
 }
 if (guestSnapshots) {
   let entryCredits = 10;

@@ -1585,8 +1585,8 @@ async function loadWeeklyReportHistory() {
         const exportBtn = document.getElementById("unemploymentExportBtn");
 
         if (exportBtn) {
-          exportBtn.disabled = false;
-          exportBtn.classList.remove("disabled-btn");
+          exportBtn.disabled = isDemoEnvironment() || !canWriteDatabase();
+          exportBtn.classList.toggle("disabled-btn", exportBtn.disabled);
         }
 
         if (weeklyHistoryMessageEl) {
@@ -1764,6 +1764,7 @@ function renderTable() {
       <td>${badge(dimensions.position)}${legacy}</td>
       <td>${badge(dimensions.reported)}</td>
       <td>
+      <button type="button" class="view-contact-btn" data-id="${c.id}">View</button>
       ${isAdminUser() ? `<button type="button" class="edit-btn" data-id="${c.id}">Edit</button>` : ""}
       ${isAdminUser() ? `<button type="button" class="delete-btn" data-id="${c.id}">Delete</button>` : ""}
             </td>
@@ -1772,6 +1773,10 @@ function renderTable() {
     tableBody.appendChild(row);
   });
 
+  tableBody.querySelectorAll(".view-contact-btn").forEach(button => button.addEventListener("click", () => {
+    const contact = contacts.find(c => String(c.id) === button.dataset.id);
+    if (contact) { renderSelectedContacts([contact]); showSection("detailViewerSection"); }
+  }));
   wireSelectionCheckboxes();
   wireEditButtons();
   wireDeleteButtons();
@@ -2035,8 +2040,8 @@ showSection(window.devInitialSection||"dashboardSection");
     const exportBtn = document.getElementById("unemploymentExportBtn");
 
     if (exportBtn) {
-      exportBtn.disabled = false;
-      exportBtn.classList.remove("disabled-btn");
+      exportBtn.disabled = isDemoEnvironment() || !canWriteDatabase();
+      exportBtn.classList.toggle("disabled-btn", exportBtn.disabled);
     }
   });
 }

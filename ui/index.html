@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CareerOps Platform</title>
-  <link rel="stylesheet" href="/src/App.css?v=dashboard16" />
+  <link rel="stylesheet" href="/src/App.css?v=dashboard17" />
   <link rel="icon" href="/careerops-icon.svg" />
   <link rel="stylesheet" href="/navigation.css" />
 </head>
@@ -44,7 +44,7 @@
       </header>
 
 <script>console.log("MAIN HTML SCRIPT LOADED");</script>
-<script type="module" src="/src/app.js?v=insights17"></script>
+<script type="module" src="/src/app.js?v=dashboard17"></script>
 
 <section id="telemetrySection" class="careerops-section">
   <div class="page">
@@ -441,7 +441,7 @@
         <div><label for="reportingFilter">Reporting</label><select id="reportingFilter"><option value="all">All</option></select></div>
       </div>
       <p id="contactVisibleCount" role="status" aria-live="polite"></p>
-      <table id="contactsTable">
+      <div class="contact-status-scroll" tabindex="0" role="region" aria-label="Contact Status table, scroll horizontally for Actions"><table id="contactsTable">
         <thead>
           <tr>
             <th>Select</th>
@@ -456,6 +456,7 @@
         <tbody></tbody>
       </table>
 
+      </div>
       <div class="button-row">
         <button type="button" id="viewButton" disabled>View Selected</button>
       </div>
@@ -493,6 +494,7 @@
   <div class="page">
     <div class="card">
       <h2>Weekly Report History</h2>
+      <button type="button" data-target="savedContactsSection">Back to Contact Status</button>
 
       <div id="weekly-report-history-message" class="message"></div>
 
