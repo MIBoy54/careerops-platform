@@ -25,7 +25,7 @@ Update the existing opportunity. Keep position status independent and leave the 
 
 The dashboard counts each record at its last recorded stage, including closed opportunities. Stages can be skipped. These counts do not measure conversion between stages. The human interview count excludes both new stages. Hiring Interview retains the stored value `Final Interview`.
 
-In PROD with follow-up enabled, both use the Submitted defaults of 3 and 7 business days for follow-ups and 15 for Ghosted. Existing fit, date overrides and hold rules still apply. See the [PROD follow-up guide](https://github.com/MIBoy54/careerops-platform/blob/main/docs/follow-up.md#operations) for migration filenames and verification. DEMO displays the protected snapshot without changing records.
+In PROD with follow-up enabled, both use the Submitted defaults of 3 and 7 business days for follow-ups and 15 for Ghosted. Existing fit, date overrides and hold rules still apply. See the [PROD follow-up guide](follow-up.md#operations) for migration filenames and verification. DEMO displays the protected snapshot without changing records.
 
 ## API compatibility and reporting
 

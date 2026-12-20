@@ -1,3 +1,4 @@
+import { protectFeedback } from './feedbackSnapshot.js';
 import { timingSafeEqual } from 'node:crypto';
 
 const CONTACT_FIELDS = ['id','date_contacted','company','role_level','role_type','location',
@@ -27,7 +28,7 @@ export function protectSnapshot(raw) {
   if (links.some(row => !ids.has(String(row.recruiter_tracker_id)) || !reportIds.has(String(row.report_id)))) {
     throw new Error('Snapshot references are incomplete');
   }
-  return { schemaVersion: 1, capturedAt: raw.capturedAt, contacts, reports, links };
+  return { schemaVersion: 1, capturedAt: raw.capturedAt, contacts, reports, links, feedback: protectFeedback(raw.feedback) };
 }
 
 export function snapshotConfig(env, appEnv) {
@@ -100,7 +101,7 @@ export async function captureSnapshot(pool, now = () => new Date()) {
   }
 }
 
-export function createSnapshotSource({ pool, token, capture = captureSnapshot }) {
+export function createSnapshotSource({ pool, token, capture = captureSnapshot, feedback = null }) {
   let active = 0;
   return async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -111,7 +112,13 @@ export function createSnapshotSource({ pool, token, capture = captureSnapshot })
     }
     if (active >= 4) return res.status(503).json({ error: 'Snapshot source busy' });
     active++;
-    try { return res.json(await capture(pool)); }
+    try {
+      const snapshot = await capture(pool);
+      // Missing migrations or an unavailable feed must not become invented zeroes.
+      try { snapshot.feedback = feedback ? protectFeedback(await feedback()) : null; }
+      catch { snapshot.feedback = null; }
+      return res.json(snapshot);
+    }
     catch { return res.status(503).json({ error: 'Snapshot capture unavailable' }); }
     finally { active--; }
   };
@@ -205,6 +212,9 @@ export function snapshotBusinessRead(req, res, next) {
     return res.json({ capturedAt: snapshot.capturedAt, expiresAt: req.session.demoSnapshotExpiresAt, source: 'protected-live' });
   }
   if (path === '/api/demo-refresh/latest') return res.json({ snapshot: { capturedAt: snapshot.capturedAt }, refresh: null });
+  if (path === '/api/employer-feedback') return snapshot.feedback
+    ? res.json(snapshot.feedback)
+    : res.status(503).json({ error: 'Feedback snapshot unavailable' });
   if (path === '/api/contacts') return res.json(snapshot.contacts);
   if (path === '/api/reports') {
     const seen = new Set();

@@ -16,7 +16,7 @@ function query(records, sourceZone = '+00:00', dbZone = '+00:00', reportingEnd =
     .replaceAll('?', literal(sourceZone));
   const env = { ...process.env };
   for (const key of ['DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_TLS', 'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH']) delete env[key];
-  const output = execFileSync('docker', ['--host=unix:///var/run/docker.sock', 'exec', '-i',
+  const output = execFileSync('docker', [process.platform==='win32'?'--host=npipe:////./pipe/dockerDesktopLinuxEngine':'--host=unix:///var/run/docker.sock', 'exec', '-i',
     'careerops-trend-dev-test', 'mysql', '-uroot', '--batch', '--raw', '--skip-column-names'], {
       input: `SET time_zone=${literal(dbZone)}; ${sql};`, encoding: 'utf8', env
     });

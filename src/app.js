@@ -44,6 +44,14 @@ console.log("FRONTEND APP_ENV:", globalThis.APP_ENV || "not set");
 
 function applyRoleBasedAccess() {
   if(APP_ENV==='demo')import('/insights/track.js').then(m=>m.install()).catch(()=>{})
+  if(APP_ENV==='production' && isCurrentUserAdmin() && !document.getElementById('customerInsightsLink')){
+    const link=document.createElement('a')
+    link.id='customerInsightsLink'
+    link.textContent='Customer Insights'
+    link.href='/customer-insights'
+    link.style.cssText='display:block;padding:10px;background:#176435;color:white;text-align:center;border-radius:8px'
+    document.querySelector('.nav-list')?.append(link)
+  }
   const admin = isAdminUser();
 
   const isDemo =
@@ -97,7 +105,7 @@ console.log("IS DEMO:", isDemo, "HOST:", window.location.hostname);
 
   if (isDemo) {
     banner.style.display = "block";
-    banner.textContent = "CAREEROPS PLATFORM • DEMO • PROTECTED PROD VIEW";
+    banner.textContent = window.devGuest?"DEV · DEMO preview · Protected sample data":"CAREEROPS PLATFORM • DEMO • PROTECTED PROD VIEW";
     document.body.style.paddingTop = "40px";
   } else {
     banner.style.display = "none";
@@ -651,49 +659,34 @@ function getCompAverage(compRange) {
   return (low + high) / 2;
 }
 
-async function loadDemoRefreshStatus() {
-  const timeEl = document.getElementById("dashboardDemoRefreshTime");
-  const detailsEl = document.getElementById("dashboardDemoRefreshDetails");
+async function loadDemoSnapshotStatus() {
+  if (APP_ENV !== "demo") return;
 
-  if (!timeEl || !detailsEl) return;
+  const statusEl = document.getElementById("dashboardDemoSnapshotStatus");
+  const timeEl = document.getElementById("dashboardDemoRefreshTime");
+  if (!statusEl || !timeEl) return;
+
+  statusEl.hidden = true;
 
   try {
     const response = await fetch("/api/demo-refresh/latest");
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
+    const { snapshot } = await response.json();
+    if (!snapshot?.capturedAt) return;
+    document.getElementById("dashUpdated").textContent="Last updated · "+new Date(snapshot.capturedAt).toLocaleString("en-US",{timeZoneName:"short"});
 
-    const data = await response.json();
-    if (data.snapshot?.capturedAt) {
-      document.getElementById("dashUpdated").textContent="Last updated · "+new Date(data.snapshot.capturedAt).toLocaleString("en-US",{timeZoneName:"short"});
-      document.getElementById("dashboardDemoRefreshLabel").textContent = "Your DEMO snapshot:";
-      timeEl.textContent = new Date(data.snapshot.capturedAt).toLocaleString(undefined, { timeZoneName: "short" });
-      detailsEl.textContent = " · Protected LIVE data at your time of entry";
-      return;
-    }
-    const refresh = data.refresh;
-
-    if (!refresh || !refresh.completed_at) {
-      timeEl.textContent = "No completed refresh recorded";
-      detailsEl.textContent = "";
-      return;
-    }
-
-    const completedAt = new Date(refresh.completed_at);
-
-    timeEl.textContent = completedAt.toLocaleString();
-    detailsEl.textContent =
-      ` · ${refresh.status} · ${Number(refresh.rows_synced || 0).toLocaleString()} rows synced`;
+    timeEl.textContent = new Date(snapshot.capturedAt).toLocaleString(undefined, {
+      timeZoneName: "short"
+    });
+    statusEl.hidden = false;
   } catch (error) {
-    console.error("Failed to load demo refresh status:", error);
-    timeEl.textContent = "Unavailable";
-    detailsEl.textContent = "";
+    console.error("Failed to load DEMO snapshot status:", error);
   }
 }
 
 function updateDashboard() {
-  loadDemoRefreshStatus();
+  loadDemoSnapshotStatus();
   updateWorkflowTotals();
   const total = contacts.length;
 
@@ -1154,7 +1147,7 @@ function showHiringResults(stage) {
   const message = dialog.querySelector("[role=status]");
   message.textContent = "";
   body.replaceChildren();
-  const editable = APP_ENV === "production" && canWriteDatabase();
+  const editable = ["production","qa"].includes(APP_ENV) && canWriteDatabase();
   dialog.querySelector("#interviewEditHeader").hidden = !editable;
   const interview = INTERVIEW_STAGES.includes(stage);
 
@@ -1276,7 +1269,7 @@ updateContactStatusTotals();
 updateDashboard();
 
 console.log("LOAD CONTACTS RESULT COUNT:", contacts.length);
-console.log("LOAD CONTACTS RESULT:", contacts);
+
 console.log("DASHBOARD UPDATE COMPLETE");
 console.log("DASHBOARD CONTACTS:", contacts.length);
 
@@ -1602,8 +1595,8 @@ async function loadWeeklyReportHistory() {
         const exportBtn = document.getElementById("unemploymentExportBtn");
 
         if (exportBtn) {
-          exportBtn.disabled = false;
-          exportBtn.classList.remove("disabled-btn");
+          exportBtn.disabled = isDemoEnvironment() || !canWriteDatabase();
+          exportBtn.classList.toggle("disabled-btn", exportBtn.disabled);
         }
 
         if (weeklyHistoryMessageEl) {
@@ -1752,7 +1745,7 @@ function wireDeleteButtons() {
   });
 }
 function renderTable() {
-  console.log("RENDER TABLE CALLED", contacts);
+
   const tableBody = document.querySelector("#contactsTable tbody");
   console.log("TABLE BODY FOUND:", !!tableBody);
 
@@ -1781,6 +1774,7 @@ function renderTable() {
       <td>${badge(dimensions.position)}${legacy}</td>
       <td>${badge(dimensions.reported)}</td>
       <td>
+      <button type="button" class="view-contact-btn" data-id="${c.id}">View</button>
       ${isAdminUser() ? `<button type="button" class="edit-btn" data-id="${c.id}">Edit</button>` : ""}
       ${isAdminUser() ? `<button type="button" class="delete-btn" data-id="${c.id}">Delete</button>` : ""}
             </td>
@@ -1789,6 +1783,10 @@ function renderTable() {
     tableBody.appendChild(row);
   });
 
+  tableBody.querySelectorAll(".view-contact-btn").forEach(button => button.addEventListener("click", () => {
+    const contact = contacts.find(c => String(c.id) === button.dataset.id);
+    if (contact) { renderSelectedContacts([contact]); showSection("detailViewerSection"); }
+  }));
   wireSelectionCheckboxes();
   wireEditButtons();
   wireDeleteButtons();
@@ -1831,8 +1829,8 @@ function showSection(sectionId) {
 
   if (target) {
     target.classList.add("active-section");
-    window.dispatchEvent(new CustomEvent("careerops:view",{detail:sectionId}))
     if(target.dataset.network) directory(target);
+    window.dispatchEvent(new CustomEvent('careerops:view',{detail:sectionId}))
     currentSectionIndex = sectionOrder.indexOf(sectionId);
 
     const activeSection = document.querySelector(
@@ -1996,22 +1994,29 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   window.currentUser = user;
 
+  if (!window.devIntegrated && APP_ENV === 'dev' && user.role === 'admin' && ['localhost','127.0.0.1'].includes(location.hostname)) {
+    const insights = document.createElement('button');
+    insights.type = 'button';
+    insights.textContent = 'Customer Insights';
+    insights.onclick = () => window.open('http://127.0.0.1:4187/admin','_blank','noopener,noreferrer');
+    document.querySelector('.nav-list')?.append(insights);
+  }
+
   applyRoleBasedAccess();
 
 const refreshSection = sessionStorage.getItem('prodViewReturnSection');
 sessionStorage.removeItem('prodViewReturnSection');
-showSection(sectionOrder.includes(refreshSection) ? refreshSection : 'dashboardSection');
+showSection(sectionOrder.includes(refreshSection) ? refreshSection : window.devInitialSection||'dashboardSection');
 void installDemoViewRefresh({
-  environment: APP_ENV,
-  getSelectionCount: () => selectedIds.size,
-  onRefreshed: () => {
-    const activeSection = document.querySelector('.careerops-section.active-section')?.id;
-    if (sectionOrder.includes(activeSection)) sessionStorage.setItem('prodViewReturnSection', activeSection);
-    window.location.reload();
-  }
+ environment: APP_ENV,
+ getSelectionCount: () => selectedIds.size,
+ onRefreshed: () => {
+  const activeSection = document.querySelector('.careerops-section.active-section')?.id;
+  if (sectionOrder.includes(activeSection)) sessionStorage.setItem('prodViewReturnSection', activeSection);
+  window.location.reload();
+ }
 });
-
-
+document.getElementById('historyBackButton')?.addEventListener('click',()=>showSection('savedContactsSection'));
 
       const mainMenuBtn = document.getElementById("mainMenuBtn");
       if (mainMenuBtn) {
@@ -2057,8 +2062,8 @@ void installDemoViewRefresh({
     const exportBtn = document.getElementById("unemploymentExportBtn");
 
     if (exportBtn) {
-      exportBtn.disabled = false;
-      exportBtn.classList.remove("disabled-btn");
+      exportBtn.disabled = isDemoEnvironment() || !canWriteDatabase();
+      exportBtn.classList.toggle("disabled-btn", exportBtn.disabled);
     }
   });
 }
@@ -2074,10 +2079,7 @@ if (logoutBtn) {
     window.currentUser = user;
     console.log("currentUser:", window.currentUser);
     form = document.getElementById("contactForm");
-    if(followUpEnabled||APP_ENV==='demo'){
-      arrange(form);
-      applyRoleBasedAccess();
-    }
+    if(followUpEnabled||APP_ENV==='demo'){arrange(form);applyRoleBasedAccess();}
     const industryOptions = document.getElementById("industryOptions");
     if (industryOptions) {
       industryOptions.replaceChildren(...INDUSTRIES.map(value => {
@@ -2262,8 +2264,10 @@ wireCompanyAutocomplete();
   });
 
   try {
+    if(!window.devGuest){
     await startAnalyticsSession();
     startAnalyticsHeartbeat();
+    }
   } catch (error) {
     console.error("Analytics startup failed:", error);
   }
@@ -2281,26 +2285,30 @@ try {
   renderTable();
   initialContactsLoaded = true;
 
+  if(!window.devGuest){
   await loadQualityGateSummary();
   setInterval(() => { if (!document.hidden) loadQualityGateSummary(); }, 60000);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) loadQualityGateSummary();
   });
 
+  }
   await loadWeeklyReportHistory();
 
   updateSelectionCount();
   clearWeeklyReportDetail();
 
+  if(!window.devGuest){
   await loadAnalyticsSummary();
   await loadAnalyticsTrend();
-
   renderAnalyticsMonth();
+  }
 
 } catch (error) {
   console.error("Initial page load failed:", error);
 }
 
+if(!window.devGuest){
 setTimeout(loadActiveUsers, 2000);
 
 if (activeUsersInterval) {
@@ -2322,6 +2330,7 @@ activeUsersInterval = setInterval(
   setInterval(loadAnalyticsSummary, 30000);
 
   setInterval(loadAnalyticsTrend, 60000);
+}
 
   if (form) {
     form.addEventListener("submit", async (event) => {
@@ -2468,6 +2477,7 @@ activeUsersInterval = setInterval(
 
     if (unemploymentExportBtn) {
       unemploymentExportBtn.addEventListener("click", () => {
+        if(window.devGuest)return;
         if (!selectedReportRange) {
           if (weeklyHistoryMessageEl) {
             weeklyHistoryMessageEl.textContent = "Please select a report first.";

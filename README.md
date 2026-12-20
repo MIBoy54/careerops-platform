@@ -15,7 +15,7 @@ CareerOps tracks 11 hiring stages. In **Employer Contact Form**, choose **AI / A
 
 Select a stage under **Last recorded stage** on the dashboard to review matching records. Both stages appear in Contact Status filters and exports. Neither increases the human interview count. DEMO shows a read-only snapshot.
 
-[Hiring stages and examples](docs/contact-workflow.md#screening-and-assessment) · [PROD follow-up timing](https://github.com/MIBoy54/careerops-platform/blob/main/docs/follow-up.md) · [Release notes](CHANGELOG.md)
+[Hiring stages and examples](docs/contact-workflow.md#screening-and-assessment) · [PROD follow-up timing](docs/follow-up.md) · [Release notes](CHANGELOG.md)
 
 ## Professional network
 

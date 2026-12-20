@@ -1151,11 +1151,6 @@ h2 {
 #companySearchStatus:empty {display:none}
 #companySuggestions {top:calc(100% + 4px)}
 
-.prod-view-controls[hidden] { display: none; }
-.prod-view-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; width: 100%; padding: 16px; background: white; border: 1px solid #dbe2ea; border-radius: 10px; box-sizing: border-box; }
-.prod-view-controls time { font-weight: 700; }
-#prodViewMessage { flex-basis: 100%; margin: 0; color: #475569; font-size: .85rem; }
-
 #dashboardSection .dashHead,#careerDash .dashTabs {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
 #dashboardSection .dashHead h1{font-size:28px;margin:0 0 4px}
 #dashboardSection .dashHead{color:#11283e;margin-bottom:18px}
@@ -1194,3 +1189,12 @@ h2 {
 .network-body input[type=checkbox] {width:auto}
 .network-body summary {cursor:pointer}
 .network-body [role=alert] {color:#982b19}
+
+.contact-status-scroll{max-width:100%;overflow-x:scroll;scrollbar-gutter:stable;padding-bottom:12px}
+.contact-status-scroll #contactsTable{min-width:1000px;width:100%}
+#unemploymentExportBtn:disabled{display:inline-block;opacity:.55;cursor:not-allowed}
+
+.prod-view-controls[hidden] { display: none; }
+.prod-view-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; width: 100%; padding: 16px; background: white; border: 1px solid #dbe2ea; border-radius: 10px; box-sizing: border-box; }
+.prod-view-controls time { font-weight: 700; }
+#prodViewMessage { flex-basis: 100%; margin: 0; color: #475569; font-size: .85rem; }

@@ -35,13 +35,8 @@ export function arrange(form){
  form.addEventListener('reset',()=>{draft.open=false;draft.querySelector('textarea').value=''});
  const log=document.createElement('label');
  log.innerHTML='<input type="checkbox" name="log_follow_up" value="yes"> Log a follow-up already sent today';
- const expand=document.createElement('button');expand.type='button';expand.id='expandContactSections';expand.textContent='Expand all';
+ const expand=document.createElement('button');expand.type='button';expand.textContent='Expand all';
  const groups=[];
- const guest=window.currentUser?.role==='guest';
- if(guest){
-   draft.hidden=true;
-   info.textContent='Read-only preview · Private follow-up details are hidden.';
- }
  function move(to,names){
   for(const n of names.split(' ')){
    const field=form.elements[n]?.closest('.field');
@@ -55,7 +50,6 @@ export function arrange(form){
  const due=document.createElement('div');
  due.className='field';
  due.innerHTML='<label for="computedDue">Follow-up date</label><input readonly id="computedDue" placeholder="Calculated on save">';
- if(guest)due.querySelector('input').placeholder='Private';
  top.insertBefore(due,top.querySelector('#follow_up_override').closest('.field'));
  const secondary=document.createElement('div');secondary.className='grid';
  move(secondary,'date_contacted expected_decision_date last_response_date interview_date');
@@ -76,7 +70,7 @@ export function arrange(form){
  expand.onclick=()=>{const open=groups.some(d=>!d.open);groups.forEach(d=>d.open=open)};
  groups.forEach(d=>d.ontoggle=()=>expand.textContent=groups.every(g=>g.open)?'Collapse all':'Expand all');
  form.addEventListener('invalid',e=>{const d=e.target.closest('details');if(d)d.open=true},true);
- form.addEventListener('reset',()=>{info.textContent=guest?'Read-only preview · Private follow-up details are hidden.':'Schedule calculated on save';log.hidden=true;form.elements.entered_by.removeAttribute("inert")});
+ form.addEventListener('reset',()=>{info.textContent='Schedule calculated on save';log.hidden=true;form.elements.entered_by.removeAttribute("inert")});
  log.hidden=true;
  form.addEventListener('change',e=>{
   if(!['hiring_stage','position_status','last_response_date','expected_decision_date','follow_up_override','strategic_fit_score','interview_date'].includes(e.target.name))return;
@@ -134,7 +128,7 @@ export function queue(rows,edit){
  reports.append(heading);
  const select=document.createElement('select');
  select.setAttribute('aria-label','Group ghosting rates by');
- for(const [key,title] of Object.entries({company:'Employer',hiring_stage:'Hiring stage'})){
+ for(const [key,title] of Object.entries({company:'Employer',recruiter_name:'Recruiter',hiring_stage:'Hiring stage',application_source:'Application source'})){
   select.add(new Option(title,key));
  }
  const table=document.createElement('table');
