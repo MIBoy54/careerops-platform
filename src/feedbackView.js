@@ -27,9 +27,16 @@ export function feedbackPanel(demo){
    const data=await res.json();
    if(demo){
     const labels={received:'Received',updated:'Updated',verified:'Verified',rejected:'Rejected',screening:'AI / Automated Screening',assessment:'Technical Assessment',interviews:'Interview invitations',unmatched:'Unmatched',pending:'Pending across all dates'};
-    status.textContent=data.day+' (Central) · captured '+new Date(data.capturedAt).toLocaleString('en-US',{timeZone:'America/Chicago'})+' Central';
-    for(const [key,label] of Object.entries(labels))panel.append(make('p',label+': '+data.counts[key]));
-    panel.append(make('p','Processed feedback only. Categories overlap; mailbox coverage is reviewed separately.'));
+    status.textContent=data.day+' · '+data.counts.received+' received · '+data.counts.updated+' updated · '+data.counts.pending+' pending';
+    for(const [key,label] of Object.entries(labels)){
+     const count=data.counts[key];
+     if(!count)continue;
+     const details=make('details','');
+     details.append(make('summary',label+' ('+count+')'));
+     details.append(make('p',count+' processed feedback '+(count===1?'item':'items')+'. Individual message details remain private.'));
+     panel.append(details);
+    }
+    panel.append(make('small','Snapshot captured '+new Date(data.capturedAt).toLocaleString('en-US',{timeZone:'America/Chicago'})+' Central. Counts cover processed feedback; categories may overlap.'));
     return;
    }
    const sets=groups(data);
