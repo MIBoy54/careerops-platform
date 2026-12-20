@@ -1,0 +1,19 @@
+body.login-page{background:radial-gradient(ellipse at 10% 12%,#d9f1e5,transparent 52%),#f1f6f8;color:#10243a;font-family:system-ui,sans-serif}
+.login-page *{box-sizing:border-box}
+.login-shell{max-width:1020px;padding:24px}
+.login-card{display:grid;grid-template-columns:1.1fr 1fr;border-radius:24px;padding:0;overflow:hidden;box-shadow:0 24px 75px #10243a18}
+.intro,.access{padding:clamp(30px,5vw,64px)}
+.intro{background:linear-gradient(145deg,#102339,#0b403b);color:white;display:flex;flex-direction:column;justify-content:center;gap:22px}
+.intro strong{font-size:clamp(32px,3.5vw,46px);line-height:1.13;letter-spacing:-1.5px}
+.intro p{font-size:17px;line-height:1.6;color:#d7efeb;margin:0}
+.intro .eyebrow{font-size:12px;font-weight:bold;letter-spacing:2px;color:#9dedbc}
+.access img{width:min(200px,100%);height:auto}
+.access h1{font-size:26px;line-height:1.25;margin:26px 0 20px}
+.login-form{gap:18px}
+.login-form .input-group{margin:0}
+.login-form input{font-size:16px;min-height:46px}
+.login-form button{border:0;padding:14px;background:#12643c;color:white;border-radius:10px;font-weight:700;cursor:pointer;width:100%;font-size:16px}
+.login-form button:hover{background:#0b492e}
+.access a{color:#12643c}
+.access small{display:block;line-height:1.5;margin-top:18px}
+@media(max-width:740px){.login-shell{max-width:510px;padding:14px}.login-card{display:flex;flex-direction:column-reverse}.access,.intro{padding:26px}.intro{gap:10px}.intro strong{font-size:25px}.intro p{font-size:15px}.access h1{margin:15px 0}}

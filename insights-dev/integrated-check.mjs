@@ -67,7 +67,7 @@ try{
   return response.status()===204?null:response.json()
  }
  const ids=[],tag='QA Fixture '+Date.now()
- const sample={company:tag,role_title:'Quality Lead',recruiter_name:'Test Recruiter',position_status:'Awaiting Decision',date_contacted:new Date().toISOString().slice(0,10),entered_by:'Gabe',hiring_stage:'Applied',strategic_fit_score:'88'}
+ const sample={company:tag,role_title:'Quality Lead',recruiter_name:'Test Recruiter',position_status:'Awaiting Decision',date_contacted:new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago'}).format(new Date()),entered_by:'Gabe',hiring_stage:'Applied',strategic_fit_score:'88'}
  await p.locator('#company').fill(tag)
  await p.locator('#recruiter_name').fill(sample.recruiter_name)
  await p.locator('[name=role_title]').fill(sample.role_title)

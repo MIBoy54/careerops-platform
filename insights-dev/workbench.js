@@ -15,9 +15,9 @@ if(guest)window.fetch=(url,opts={})=>{
  return original('/guest'+url,{...opts,headers,credentials:'omit'})
 }
 const $=s=>document.querySelector(s)
-const bar=$('.sidebar'),nav=$('.nav-list'),menu=document.createElement('details')
+const bar=$('.sidebar'),nav=$('.nav-list'),menu=$('#exploreMenu')||document.createElement('details')
 bar.prepend(menu)
-menu.innerHTML='<summary>Explore</summary>'
+if(!menu.querySelector('summary'))menu.innerHTML='<summary>Explore</summary>'
 menu.append(nav)
 $('.brand').remove()
 const link=(href,label)=>{
