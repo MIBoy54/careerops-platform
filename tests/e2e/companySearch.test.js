@@ -25,7 +25,7 @@ for(const width of [1280,390]){
       const input=page.locator('#company');
       await expect(input).toBeEnabled();
       await expect(page.locator('#role_level')).toHaveAttribute('type','text');
-      await expect(page.locator('label[for="role_level"]')).toHaveText('Role');
+      await expect(page.locator('label[for="role_level"]')).toHaveText('Role level');
       await input.fill('a');
       await expect(page.locator('#companySuggestions')).toBeHidden();
       await input.fill(' aC ');
