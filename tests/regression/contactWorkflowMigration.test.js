@@ -8,9 +8,9 @@ let admin,db,database,sequence=0;
 suite('isolated MySQL workflow migration',()=>{
  beforeEach(async()=>{
   database='careerops_workflow_fixture_'+process.pid+'_'+(++sequence);
-  admin=await mysql.createConnection({host:'127.0.0.1',user:'root',password:''});
+  admin=await mysql.createConnection({host:'127.0.0.1',port:Number(process.env.WORKFLOW_FIXTURE_PORT||3306),user:'root',password:process.env.WORKFLOW_FIXTURE_PASSWORD||''});
   await admin.query('CREATE DATABASE '+database);
-  db=await mysql.createConnection({host:'127.0.0.1',user:'root',password:'',database});
+  db=await mysql.createConnection({host:'127.0.0.1',port:Number(process.env.WORKFLOW_FIXTURE_PORT||3306),user:'root',password:process.env.WORKFLOW_FIXTURE_PASSWORD||'',database});
   await db.query('CREATE TABLE recruiter_tracker (id INT PRIMARY KEY AUTO_INCREMENT,role_type VARCHAR(100),status VARCHAR(50),notes TEXT) ENGINE=InnoDB');
   await db.query('INSERT INTO recruiter_tracker (role_type,status,notes) VALUES ?',[[
    ['QE Transformation','Interviewing','preserve 1'],['Leadership','Submitted','preserve 2'],

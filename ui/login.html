@@ -5,24 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CareerOps Login</title>
   <link rel="stylesheet" href="/src/login.css" />
+  <link rel="icon" href="/careerops-icon.svg" />
+  <link rel="stylesheet" href="/identity.css" />
 </head>
 
 <body class="login-page">
   <main class="login-shell">
     <section class="login-card">
-      <div class="login-brand">CareerOps</div>
-      <p class="login-context">CareerOps Platform</p>
+      <div class="intro">
+        <span class="eyebrow">CAREEROPS PLATFORM</span>
+        <strong>Bringing clarity to the job search</strong>
+        <p>Track applications, prepare for interviews and see who needs a follow-up. Keep your recruiters and professional network close.</p>
+      </div>
+      <div class="access">
+      <img src="/careerops-logo.png" alt="CareerOps" />
       <h1>Sign in to continue</h1>
 
       <form method="POST" action="/api/auth/login" class="login-form">
         <div class="input-group">
           <label for="email">Email</label>
-          <input type="email" id="email" name="email" required />
+          <input type="email" id="email" name="email" autocomplete="username" required />
         </div>
 
         <div class="input-group">
           <label for="password">Password</label>
-          <input type="password" id="password" name="password" required />
+          <input type="password" id="password" name="password" autocomplete="current-password" required />
         </div>
 
         <button id="loginBtn" type="submit">Login</button>
@@ -32,6 +39,8 @@
         </button>
       </form>
       <p id="guestError" role="alert" hidden></p>
+      <small id="accessNote">Private workspace · Authorized users only</small>
+      </div>
     </section>
   </main>
 
@@ -54,6 +63,8 @@
       const passwordGroup = document.getElementById("password")?.closest(".input-group");
 
       if (isDemo) {
+        document.querySelector('h1').textContent='Explore CareerOps'
+        document.getElementById('accessNote').textContent='Read-only demo · No account required'
         if (loginBtn) loginBtn.style.display = "none";
         if (emailGroup) emailGroup.style.display = "none";
         if (passwordGroup) passwordGroup.style.display = "none";

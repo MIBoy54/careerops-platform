@@ -3,6 +3,7 @@ import { login } from "../helpers/auth";
 
 test("export selected report control is available", async ({ page }) => {
   await login(page);
+  await page.locator('#exploreMenu summary').click();
 
   await page
     .getByRole("button", { name: /weekly report history/i })
