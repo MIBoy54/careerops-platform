@@ -39,6 +39,13 @@
 
     <main class="main-content">
       <header class="topbar">
+        <div id="prodViewControls" class="prod-view-controls" hidden>
+          <div>PROD data captured: <time id="prodViewCapturedAt">Loading…</time></div>
+          <button id="refreshProdView" type="button">Refresh PROD VIEW</button>
+          <p id="prodViewMessage" role="status" aria-live="polite">Refresh loads the latest protected data and clears selections and filters.</p>
+        </div>
+
+      
 
 
       </header>
@@ -494,7 +501,7 @@
   <div class="page">
     <div class="card">
       <h2>Weekly Report History</h2>
-      <button type="button" data-target="savedContactsSection">Back to Contact Status</button>
+      <button type="button" id="historyBackButton">Back to Contact Status</button>
 
       <div id="weekly-report-history-message" class="message"></div>
 

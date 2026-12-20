@@ -137,6 +137,7 @@ app.get(/^\/src\/App\.js/, (req, res) => {
   res.sendFile(path.join(__dirname, "App.js"));
 });
 
+app.use('/src', (req,res,next)=>{res.setHeader('Cache-Control','no-store');next();});
 app.get(/^\/src\/validateContact\.js/, (req, res) => {
   res.type("application/javascript");
   res.sendFile("validateContact.js", {root:__dirname});
@@ -153,7 +154,7 @@ app.use(
   })
 );;
 
-if(APP_ENV!=="qa") app.use(express.static(path.join(__dirname, "../ui")));
+if(APP_ENV!=="qa") app.use(express.static(path.join(__dirname, "../ui"), {setHeaders:(res,filePath)=>{if(/\.(html|css|js)$/.test(filePath))res.setHeader('Cache-Control','no-store');}}));
 app.use((req, res, next) => {
   console.log(`REQ ${req.method} ${req.path}`);
   next();
@@ -205,6 +206,8 @@ if (APP_ENV === 'production' && entrySnapshotConfig) {
   app.get('/internal/demo-snapshot', createSnapshotSource({ pool: snapshotPool, token: entrySnapshotConfig.token, feedback: () => captureFeedback(pool) }));
 }
 if (guestSnapshots) {
+  const {mountCustomerRelay}=await import('../customerRelay.js');
+  mountCustomerRelay(app,entrySnapshotConfig);
   let entryCredits = 10;
   let lastEntryRefill = Date.now();
   app.post('/api/demo-snapshot/session', async (req, res) => {
