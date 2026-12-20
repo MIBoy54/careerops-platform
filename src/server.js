@@ -1,3 +1,4 @@
+import {mountOutboundMail} from './outboundMail.js';
 import {extraSelect,extras,validateExtras,plans,refresh} from './followUpStore.js';
 import {today} from './followUp.js';
 
@@ -129,6 +130,7 @@ async function verifyDemoDatabase() {
 }
 
 app.use(cors());
+app.use('/api/mail',express.json({limit:'4mb'}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -176,6 +178,10 @@ app.use(
   })
 );
 
+for(const [name,file] of [['msal-browser.js','lib/msal-browser.min.js'],['msal-redirect-bridge.js','lib/redirect-bridge/msal-redirect-bridge.min.js']]){
+ app.get('/mail-vendor/'+name,(_req,res)=>res.type('application/javascript').sendFile(path.resolve(__dirname,'../node_modules/@azure/msal-browser',file)));
+}
+mountOutboundMail(app,{pool,requireAdmin,production:APP_ENV==='production'&&!DEMO_MODE});
 if(APP_ENV==='qa'){
   const {mountQA}=await import('../insights-dev/qa.mjs')
   mountQA(app,pool)
