@@ -82,3 +82,4 @@ test("industry loads for the selected record, saves, reloads, clears, and create
   expect(invalid.status()).toBe(400);
   expect((await getContact(created.id)).industry).toBe("Software");
 });
+

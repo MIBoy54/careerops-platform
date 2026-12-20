@@ -14,27 +14,23 @@ export function groups({today,rows}){
   ['Pending across all dates',rows.filter(r=>!r.filed||!['Verified','Updated'].includes(r.result))]
  ];
 }
-export function sample(){
- const base={day:'Example',source:'Job board',mailbox:'Outlook',reviewer:'Gabe',filed:true};
- return {today:'Example',rows:[
-  {...base,employer:'Sample Company A',role_name:'Test Lead',kind:'Technical Assessment',result:'Updated'},
-  {...base,employer:'Sample Company B',kind:'Application confirmation',result:'Unmatched Records'}
- ]};
-}
 export function feedbackPanel(demo){
  const panel=make('section','');
  panel.className='dashPanel';
- panel.append(make('h3',demo?'Employer feedback · Fictional examples':'Employer feedback · Today (Central)'));
+ panel.append(make('h3',demo?'Employer feedback · Snapshot':'Employer feedback · Today (Central)'));
  const status=make('p','Loading feedback…');
  panel.append(status);
  async function show(){
   try{
-   let data;
-   if(demo)data=sample();
-   else{
-    const res=await fetch('/api/employer-feedback',{cache:'no-store'});
-    if(!res.ok)throw Error();
-    data=await res.json();
+   const res=await fetch('/api/employer-feedback',{cache:'no-store'});
+   if(!res.ok)throw Error();
+   const data=await res.json();
+   if(demo){
+    const labels={received:'Received',updated:'Updated',verified:'Verified',rejected:'Rejected',screening:'AI / Automated Screening',assessment:'Technical Assessment',interviews:'Interview invitations',unmatched:'Unmatched',pending:'Pending across all dates'};
+    status.textContent=data.day+' (Central) · captured '+new Date(data.capturedAt).toLocaleString('en-US',{timeZone:'America/Chicago'})+' Central';
+    for(const [key,label] of Object.entries(labels))panel.append(make('p',label+': '+data.counts[key]));
+    panel.append(make('p','Processed feedback only. Categories overlap; mailbox coverage is reviewed separately.'));
+    return;
    }
    const sets=groups(data);
    status.textContent=data.today+' · '+sets[0][1].length+' received · '+sets[1][1].length+' updated · '+sets.at(-1)[1].length+' pending';

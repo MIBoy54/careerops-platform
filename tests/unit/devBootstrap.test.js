@@ -7,15 +7,15 @@ import { createDevUser } from '../../scripts/dev-create-user.js';
 
 const instance = '11111111-2222-3333-4444-555555555555';
 const settings = () => ({ APP_ENV: 'dev', DB_NAME: 'careerops_dev',
-  DB_HOST: '127.0.0.1', DB_PORT: '3306', DB_USER: 'careerops_app',
-  DB_PASSWORD: 'synthetic-db-only-1234', DEV_DB_ACCOUNT_HOST: 'localhost',
+  DB_HOST: '127.0.0.1', DB_PORT: '3306', DB_USER: 'careerops_dev_app',
+  DB_PASSWORD: 'synthetic-db-only-1234', SESSION_SECRET:'fixture-dev-session-0123456789', SESSION_TREND_SOURCE_TIME_ZONE:'America/Chicago', DEV_DB_ACCOUNT_HOST: 'localhost',
   DEV_INSTANCE_ID: instance, DEV_PROVISION_USER: 'local_provisioner',
   DEV_PROVISION_PASSWORD: 'synthetic-provision-only-5678',
   DEV_BOOTSTRAP_CONFIRM: `careerops_dev@${instance}` });
 const login = () => ({ email: 'Dev-Admin@example.invalid',
   password: 'synthetic-login-only-9876', confirmation: 'synthetic-login-only-9876' });
 
-const baseline = readFileSync(new URL('../../database/schema/001_initial_schema.sql', import.meta.url), 'utf8');
+const baseline = readFileSync(new URL('../../database/schema/001_initial_schema.sql', import.meta.url), 'utf8').replaceAll('\r\n','\n');
 // Independent metadata fixtures read from the SQL under review, not the verifier's contract.
 function schemaFixture() {
   const tables = [], columns = [], indexes = [];
@@ -40,15 +40,15 @@ function schemaFixture() {
 }
 
 function database({ count = 0, existingAccount = false, existingUser = false,
-  server = instance, account = 'careerops_app@localhost', partialRevokes = 0,
-  grant = 'GRANT SELECT, INSERT, UPDATE, DELETE ON `careerops\\_dev`.* TO `careerops_app`@`localhost`',
+  server = instance, account = 'careerops_dev_app@localhost', partialRevokes = 0,
+  grant = 'GRANT SELECT, INSERT, UPDATE, DELETE ON `careerops\\_dev`.* TO `careerops_dev_app`@`localhost`',
   sqlMode = 'STRICT_TRANS_TABLES', metadata = schemaFixture() } = {}) {
   const query = vi.fn(async sql => {
     if (sql.includes('@@server_uuid')) return [[{ server_uuid: server }]];
     if (sql.includes('@@SESSION.sql_mode')) return [[{ sql_mode: sqlMode, partial_revokes: partialRevokes }]];
     if (sql.includes('GET_LOCK')) return [[{ acquired: 1 }]];
     if (sql.includes('information_schema.tables')) return [[{ count }]];
-    if (sql.includes('mysql.user')) return [existingAccount ? [{ User: 'careerops_app' }] : []];
+    if (sql.includes('mysql.user')) return [existingAccount ? [{ User: 'careerops_dev_app' }] : []];
     if (sql.includes('CURRENT_USER()')) return [[{ account }]];
     if (sql === 'SELECT DATABASE() AS db') return [[{ db: 'careerops_dev' }]];
     if (sql.includes('@@GLOBAL.partial_revokes')) return [[{ partial_revokes: partialRevokes }]];
@@ -151,7 +151,7 @@ describe('required schema-wide DML in addition to unsafe-grant rejection', () =>
     const privileges = ['SELECT', 'INSERT', 'UPDATE', 'DELETE'].filter(privilege => privilege !== missing).join(', ');
     const schema = mode === 1 ? 'careerops_dev' : 'careerops\\_dev';
     const { connection, connect } = database({ partialRevokes: mode,
-      grant: `GRANT ${privileges} ON \`${schema}\`.* TO \`careerops_app\`@\`localhost\`` });
+      grant: `GRANT ${privileges} ON \`${schema}\`.* TO \`careerops_dev_app\`@\`localhost\`` });
     await expect(createDevUser(settings(), login(), connect)).rejects.toThrow('DML');
     expect(connection.execute).not.toHaveBeenCalled();
   });
@@ -159,7 +159,7 @@ describe('required schema-wide DML in addition to unsafe-grant rejection', () =>
   it.each([0, 1])('rejects other-schema privileges through user creation in mode %s before user SQL', async mode => {
     const schema = mode === 1 ? 'other_schema' : 'other\\_schema';
     const { connection, connect } = database({ partialRevokes: mode,
-      grant: `GRANT SELECT, INSERT, UPDATE, DELETE ON \`${schema}\`.* TO \`careerops_app\`@\`localhost\`` });
+      grant: `GRANT SELECT, INSERT, UPDATE, DELETE ON \`${schema}\`.* TO \`careerops_dev_app\`@\`localhost\`` });
     const hash = vi.spyOn(bcrypt, 'hash');
     await expect(createDevUser(settings(), login(), connect)).rejects.toThrow('privileges limited to careerops_dev');
     expect(connection.execute).not.toHaveBeenCalled();
@@ -168,9 +168,9 @@ describe('required schema-wide DML in addition to unsafe-grant rejection', () =>
   });
 
   it.each([
-    'GRANT USAGE ON *.* TO `careerops_app`@`localhost`',
-    'GRANT SELECT, INSERT, UPDATE, DELETE ON `careerops_dev`.`users` TO `careerops_app`@`localhost`',
-    'GRANT ALL PRIVILEGES ON *.* TO `careerops_app`@`localhost`'
+    'GRANT USAGE ON *.* TO `careerops_dev_app`@`localhost`',
+    'GRANT SELECT, INSERT, UPDATE, DELETE ON `careerops_dev`.`users` TO `careerops_dev_app`@`localhost`',
+    'GRANT ALL PRIVILEGES ON *.* TO `careerops_dev_app`@`localhost`'
   ])('does not confuse USAGE, table-only grants or unsafe grants with complete schema privileges %#', async grant => {
     const { connection, connect } = database({ grant });
     await expect(createDevUser(settings(), login(), connect)).rejects.toThrow();
@@ -181,8 +181,8 @@ describe('required schema-wide DML in addition to unsafe-grant rejection', () =>
     const { connection, connect } = database();
     const query = connection.query.getMockImplementation();
     connection.query.mockImplementation(async (...args) => args[0] === 'SHOW GRANTS FOR CURRENT_USER' ? [[
-      { grant: 'GRANT SELECT, INSERT ON `careerops\\_dev`.* TO `careerops_app`@`localhost`' },
-      { grant: 'GRANT UPDATE, DELETE ON `careerops\\_dev`.* TO `careerops_app`@`localhost`' }
+      { grant: 'GRANT SELECT, INSERT ON `careerops\\_dev`.* TO `careerops_dev_app`@`localhost`' },
+      { grant: 'GRANT UPDATE, DELETE ON `careerops\\_dev`.* TO `careerops_dev_app`@`localhost`' }
     ]] : query(...args));
     vi.spyOn(bcrypt, 'hash').mockResolvedValue('synthetic-hash');
     await expect(createDevUser(settings(), login(), connect)).resolves.toBeUndefined();
@@ -199,7 +199,7 @@ describe('local DEV bootstrap refusal before mutations', () => {
     { DEMO_SYNC_ENABLED: 'true' }, { DEMO_MODE: 'true' },
     { DEV_INSTANCE_ID: undefined }, { DEV_INSTANCE_ID: 'not-a-uuid' },
     { DEV_DB_ACCOUNT_HOST: '%' }, { DEV_BOOTSTRAP_CONFIRM: 'yes' },
-    { DEV_PROVISION_USER: 'careerops_app' }, { DEV_PROVISION_PASSWORD: 'synthetic-db-only-1234' },
+    { DEV_PROVISION_USER: 'careerops_dev_app' }, { DEV_PROVISION_PASSWORD: 'synthetic-db-only-1234' },
     { DB_PASSWORD: '<placeholder>' }
   ])('rejects unsafe or unidentified target %#', async change => {
     const { connect } = database();
@@ -225,14 +225,14 @@ describe('local DEV bootstrap refusal before mutations', () => {
     await bootstrapDev(settings(), connect);
     expect(connect.mock.calls[0][0].user).toBe('local_provisioner');
     expect(connect.mock.calls[0][0].database).toBeUndefined();
-    expect(connect.mock.calls[1][0].user).toBe('careerops_app');
+    expect(connect.mock.calls[1][0].user).toBe('careerops_dev_app');
     expect(connect.mock.calls[1][0].database).toBe('careerops_dev');
     const statements = writes(provision.connection).map(([sql]) => sql).join('\n');
     expect(statements).toContain("`role` varchar(50) NOT NULL DEFAULT 'user'");
     expect(statements).toContain('`industry` varchar(100)');
     expect(statements).not.toMatch(/ALTER TABLE|DROP|TRUNCATE/);
     expect(provision.connection.query).toHaveBeenCalledWith(
-      'GRANT SELECT, INSERT, UPDATE, DELETE ON `careerops\\_dev`.* TO ?@?', ['careerops_app', 'localhost']);
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON `careerops\\_dev`.* TO ?@?', ['careerops_dev_app', 'localhost']);
     expect(app.connection.query).toHaveBeenCalledWith('SELECT CURRENT_USER() AS account');
     expect(app.connection.query).toHaveBeenCalledWith('SHOW GRANTS FOR CURRENT_USER');
     expect(app.connection.end).toHaveBeenCalledOnce();
@@ -241,10 +241,10 @@ describe('local DEV bootstrap refusal before mutations', () => {
 
   it('uses literal schema grants when partial_revokes is enabled', async () => {
     const provision = database({ partialRevokes: 1 });
-    const app = database({ partialRevokes: 1, grant: 'GRANT SELECT, INSERT, UPDATE, DELETE ON `careerops_dev`.* TO `careerops_app`@`localhost`' });
+    const app = database({ partialRevokes: 1, grant: 'GRANT SELECT, INSERT, UPDATE, DELETE ON `careerops_dev`.* TO `careerops_dev_app`@`localhost`' });
     await bootstrapDev(settings(), vi.fn().mockResolvedValueOnce(provision.connection).mockResolvedValueOnce(app.connection));
     expect(provision.connection.query).toHaveBeenCalledWith(
-      'GRANT SELECT, INSERT, UPDATE, DELETE ON `careerops_dev`.* TO ?@?', ['careerops_app', 'localhost']);
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON `careerops_dev`.* TO ?@?', ['careerops_dev_app', 'localhost']);
   });
 
   it('refuses a preexisting or concurrently created schema even when metadata appears empty', async () => {
@@ -262,8 +262,8 @@ describe('local DEV bootstrap refusal before mutations', () => {
   });
 
   it.each([
-    { account: 'careerops_app@%' },
-    { grant: 'GRANT ALL PRIVILEGES ON *.* TO `careerops_app`@`localhost`' }
+    { account: 'careerops_dev_app@%' },
+    { grant: 'GRANT ALL PRIVILEGES ON *.* TO `careerops_dev_app`@`localhost`' }
   ])('fails verification without destructive cleanup %#', async options => {
     const provision = database();
     const app = database(options);
@@ -325,7 +325,7 @@ describe('synthetic DEV login provisioning', () => {
   });
 
   it('also applies unsafe-target and actual account-host/grant checks to user creation', async () => {
-    const { connection, connect } = database({ account: 'careerops_app@%' });
+    const { connection, connect } = database({ account: 'careerops_dev_app@%' });
     await expect(createDevUser({ ...settings(), DB_HOST: 'remote.invalid' }, login(), connect)).rejects.toThrow();
     expect(connect).not.toHaveBeenCalled();
     await expect(createDevUser(settings(), login(), connect)).rejects.toThrow('account host');

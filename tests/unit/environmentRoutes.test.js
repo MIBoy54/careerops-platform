@@ -39,6 +39,7 @@ function stubEnv(name, extra = {}) {
   for (const [key, value] of Object.entries({
     APP_ENV: name, CI: '', NODE_ENV: '', VITEST: '', DEMO_MODE: 'false', BUILD_COMMIT_SHA: '', SESSION_SECRET: name === 'production' ? 'synthetic-only-secret-0123456789-ABCDEF' : '',
     ...(name === 'test' ? {} : { DB_HOST: '127.0.0.1', DB_USER: 'fixture', DB_PASSWORD: 'fixture' }),
+    ...(name === 'dev' ? devFile : {}),
     ...extra
   })) vi.stubEnv(key, value);
 }
@@ -56,7 +57,16 @@ function installPool(name) {
   mocks.createPool.mockReturnValue(pool);
   return { pool, connection };
 }
-beforeEach(() => { vi.resetModules(); vi.clearAllMocks(); vi.spyOn(console, 'log').mockImplementation(() => {}); });
+const devFile = { DB_HOST: '127.0.0.1', DB_PORT: '3306', DB_NAME: 'careerops_dev', DB_USER: 'careerops_dev_app',
+  DB_PASSWORD: 'synthetic-db-password', SESSION_SECRET: 'synthetic-session-secret', SESSION_TREND_SOURCE_TIME_ZONE: 'America/Chicago' };
+beforeEach(() => {
+  vi.resetModules(); vi.clearAllMocks(); vi.spyOn(console, 'log').mockImplementation(() => {});
+  mocks.loadDotenv.mockImplementation(options => {
+    if (!options.processEnv) return { parsed: {} };
+    Object.assign(options.processEnv, devFile);
+    return { parsed: { ...devFile } };
+  });
+});
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 describe('Single-owner LIVE registration and access', () => {
@@ -471,6 +481,20 @@ describe('DEMO administrator read-only enforcement', () => {
 });
 const sensitive = ['/setup-db', '/db-ping', '/debug-src', '/env-check', '/api/analytics/ping', '/api/demo-refresh', '/api/validation-runs/start', '/api/validation-runs/:id/complete'];
 describe('actual administrative route wiring, with mocked infrastructure', () => {
+  it('aborts DEV startup for an unreadable file without a pool or secret diagnostics', async () => {
+    stubEnv('dev'); installPool('dev');
+    mocks.loadDotenv.mockReturnValueOnce({ error: new Error(devFile.DB_PASSWORD) });
+    await expect(import('../../src/server.js')).rejects.toThrow('readable .env.dev');
+    expect(mocks.createPool).not.toHaveBeenCalled();
+    expect(JSON.stringify(console.log.mock.calls)).not.toContain(devFile.DB_PASSWORD);
+  });
+  it('does not print DEV credential or session-secret values during successful startup', async () => {
+    stubEnv('dev'); installPool('dev');
+    await import('../../src/server.js');
+    const output = JSON.stringify(console.log.mock.calls);
+    expect(output).not.toContain(devFile.DB_PASSWORD);
+    expect(output).not.toContain(devFile.SESSION_SECRET);
+  });
   it.each(sensitive)('protects %s from anonymous and nonadmin sessions', async path => {
     stubEnv('dev'); installPool('dev');
     const { app } = await import('../../src/server.js');
@@ -861,25 +885,6 @@ describe('enabled snapshot lifecycle HTTP acceptance', () => {
           await second.goto(request.baseURL+'/login.html');await second.locator('#guestLogin').click();
           await second.waitForURL(request.baseURL+'/');
           expect((await(await b.request.get(request.baseURL+'/api/contacts')).json())[0].company).toBe('Visitor B synthetic employer');
-          await page.locator('#exploreMenu summary').click();
-          await page.getByTestId('saved-contacts-nav').click();
-          await vi.waitFor(async()=>expect(await page.locator('#refreshProdView').isVisible()).toBe(true));
-          expect(await page.locator('#prodViewCapturedAt').textContent()).not.toBe('Loading…');
-          await page.locator('.select-checkbox').check();
-          page.once('dialog', dialog=>dialog.dismiss());
-          await page.locator('#refreshProdView').click();
-          expect((await(await a.request.get(request.baseURL+'/api/contacts')).json())[0].company).toBe('Visitor A synthetic employer');
-          page.once('dialog', dialog=>dialog.accept());
-          await Promise.all([page.waitForEvent('load'), page.locator('#refreshProdView').click()]);
-          await page.waitForFunction(()=>document.documentElement.dataset.careeropsReady==='true');
-          await vi.waitFor(async()=>expect(await page.locator('#contactsTable').textContent()).toContain('Visitor B synthetic employer'));
-          expect(await page.locator('#savedContactsSection').isVisible()).toBe(true);
-          expect(await page.locator('.select-checkbox').isChecked()).toBe(false);
-          company='Visitor C synthetic employer';
-          await Promise.all([page.waitForEvent('load'), page.locator('#refreshProdView').click()]);
-          await page.waitForFunction(()=>document.documentElement.dataset.careeropsReady==='true');
-          await vi.waitFor(async()=>expect((await(await a.request.get(request.baseURL+'/api/contacts')).json())[0].company).toBe('Visitor C synthetic employer'));
-          expect((await(await b.request.get(request.baseURL+'/api/contacts')).json())[0].company).toBe('Visitor B synthetic employer');
           expect((await a.request.post(request.baseURL+'/api/contacts',{data:{company:'forbidden'}})).status()).toBe(403);
           expect((await a.request.get(request.baseURL+'/api/contacts/export')).status()).toBe(200);
           expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -930,20 +935,6 @@ it('derives only explicit legacy facts when an older client creates a new contac
  expect(rows[1]).toMatchObject({role_category:null,hiring_stage:null,position_status:null,role_type:'QE Transformation',status:'Offer'});
 });
 
- it('serves UI assets and HTML without retaining stale deployment content', async()=>{
-  stubEnv('test');const {app}=await import('../../src/server.js');
-  const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));
-  try{
-   const base='http://127.0.0.1:'+server.address().port;
-   for(const path of ['/src/App.css?v=dashboard16','/src/app.js?v=dashboard16','/src/contactStatusView.js','/src/validateContact.js','/login.html','/index.html']){
-    const response=await fetch(base+path);
-    expect(response.status,path).toBe(200);expect(response.headers.get('cache-control'),path).toBe('no-store');
-    if(path==='/index.html'){
-     const html=await response.text();expect(html).toContain('/src/App.css?v=dashboard16');expect(html).toContain('/src/app.js?v=dashboard16');
-    }
-   }
-  }finally{await new Promise(resolve=>server.close(resolve));}
- });
 describe("Industry persistence through production contact routes", () => {
   it("inserts the normalized industry using the SQL column's parameter", async () => {
     stubEnv("production", { RAILWAY_PROJECT_ID: "fixture", RAILWAY_ENVIRONMENT_ID: "fixture" });

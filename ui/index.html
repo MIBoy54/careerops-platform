@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CareerOps Platform</title>
-  <link rel="stylesheet" href="/src/App.css?v=dashboard16" />
+  <link rel="stylesheet" href="/src/App.css?v=dashboard17" />
   <link rel="icon" href="/careerops-icon.svg" />
   <link rel="stylesheet" href="/navigation.css" />
 </head>
@@ -45,10 +45,13 @@
           <p id="prodViewMessage" role="status" aria-live="polite">Refresh loads the latest protected data and clears selections and filters.</p>
         </div>
 
+
+
+
       </header>
 
 <script>console.log("MAIN HTML SCRIPT LOADED");</script>
-<script type="module" src="/src/app.js?v=dashboard16"></script>
+<script type="module" src="/src/app.js?v=dashboard17"></script>
 
 <section id="telemetrySection" class="careerops-section">
   <div class="page">
@@ -169,10 +172,10 @@
     <label>Interview Rate</label>
   </div>
 </div>
-<div class="dashboard-refresh-status">
-  <strong id="dashboardDemoRefreshLabel">Demo Data Last Refresh:</strong>
-  <span id="dashboardDemoRefreshTime">Loading...</span>
-  <span id="dashboardDemoRefreshDetails"></span>
+<div id="dashboardDemoSnapshotStatus" class="dashboard-refresh-status" hidden>
+  <strong id="dashboardDemoRefreshLabel">Your DEMO snapshot:</strong>
+  <span id="dashboardDemoRefreshTime"></span>
+  <span id="dashboardDemoRefreshDetails"> · Protected LIVE data at your time of entry</span>
 </div>
 <hr>
   <div class="dashboard-grid">
@@ -228,7 +231,7 @@
       <h3>Top Lead Sources</h3>
       <div id="leadSourceList"></div>
     </div>
-      
+
     <div class="dashboard-card">
         <h2>Quality Gates</h2>
 
@@ -445,7 +448,7 @@
         <div><label for="reportingFilter">Reporting</label><select id="reportingFilter"><option value="all">All</option></select></div>
       </div>
       <p id="contactVisibleCount" role="status" aria-live="polite"></p>
-      <table id="contactsTable">
+      <div class="contact-status-scroll" tabindex="0" role="region" aria-label="Contact Status table, scroll horizontally for Actions"><table id="contactsTable">
         <thead>
           <tr>
             <th>Select</th>
@@ -460,6 +463,7 @@
         <tbody></tbody>
       </table>
 
+      </div>
       <div class="button-row">
         <button type="button" id="viewButton" disabled>View Selected</button>
       </div>
@@ -497,6 +501,7 @@
   <div class="page">
     <div class="card">
       <h2>Weekly Report History</h2>
+      <button type="button" id="historyBackButton">Back to Contact Status</button>
 
       <div id="weekly-report-history-message" class="message"></div>
 
