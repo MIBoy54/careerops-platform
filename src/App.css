@@ -1198,4 +1198,3 @@ h2 {
 .prod-view-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; width: 100%; padding: 16px; background: white; border: 1px solid #dbe2ea; border-radius: 10px; box-sizing: border-box; }
 .prod-view-controls time { font-weight: 700; }
 #prodViewMessage { flex-basis: 100%; margin: 0; color: #475569; font-size: .85rem; }
-
