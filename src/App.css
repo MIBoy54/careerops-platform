@@ -1214,3 +1214,14 @@ h2 {
 .prod-view-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; width: 100%; padding: 16px; background: white; border: 1px solid #dbe2ea; border-radius: 10px; box-sizing: border-box; }
 .prod-view-controls time { font-weight: 700; }
 #prodViewMessage { flex-basis: 100%; margin: 0; color: #475569; font-size: .85rem; }
+
+.mail-draft {margin:16px 0;}
+.mail-draft > summary {cursor:pointer;font-weight:600;padding:12px 0;}
+.mail-draft label {display:block;}
+.mail-draft .mail-body {grid-column:1/-1;}
+.mail-draft textarea {width:100%;box-sizing:border-box;}
+#contactForm [aria-invalid="true"] {border:2px solid #b91c1c!important;outline-color:#b91c1c;}
+#contactForm .mail-verify:has([aria-invalid="true"]) {border:2px solid #b91c1c;padding:8px;}
+.mail-error {display:block;color:#b91c1c;font-weight:600;margin:6px 0;}
+.mail-draft dialog {width:min(680px,90vw);max-height:85vh;overflow:auto;border:1px solid #64748b;border-radius:12px;}
+.mail-draft dialog pre {white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;}
