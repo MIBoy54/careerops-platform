@@ -29,7 +29,7 @@ test('totals, filters, badges, keyboard sorting and selections agree',async({pag
  await page.getByTestId('saved-contacts-nav').click();
  await expect(page.locator('#contactVisibleCount')).toHaveText('Showing 4 of 4 records');
  await expect(page.locator('#contactsTable tbody tr')).toHaveCount(4);
- await expect(page.locator('link[rel="stylesheet"][href^="/src/App.css"]')).toHaveAttribute('href','/src/App.css?v=dashboard17');
+ await expect(page.locator('link[rel="stylesheet"][href^="/src/App.css"]')).toHaveAttribute('href','/src/App.css?v=dashboard18');
  expect(await page.locator('#contactTotals .contact-totals-grid').evaluate(el=>getComputedStyle(el).display)).toBe('grid');
  expect(await page.locator('#contactsTable .tone-amber').first().evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(254, 243, 199)');
  expect(await page.locator('[data-sort="company"]').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
@@ -77,6 +77,16 @@ test('totals, filters, badges, keyboard sorting and selections agree',async({pag
  await page.screenshot({path:testInfo.outputPath('contact-status-mobile.png'),fullPage:true});
  const scroll = page.locator('.contact-status-scroll');
  expect(await scroll.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
+ await page.setViewportSize({width:390,height:400});
+ expect(await scroll.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+ await scroll.evaluate(el=>el.focus());
+ await page.keyboard.press('End');
+ await expect.poll(()=>scroll.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+ const header = page.locator('#contactsTable thead th').first();
+ expect(await header.evaluate(el=>getComputedStyle(el).position)).toBe('sticky');
+ const headerBox=await header.boundingBox(), scrollBox=await scroll.boundingBox();
+ expect(Math.abs(headerBox.y-scrollBox.y)).toBeLessThan(3);
+ await page.setViewportSize({width:390,height:844});
  await page.locator('.view-contact-btn[data-id="1"]').click();
  await expect(page.locator('#detailViewerSection')).toHaveClass(/active-section/);
  await expect(page.locator('#detailViewerSection')).toContainText('Thrivent');
