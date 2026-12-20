@@ -35,12 +35,14 @@ test("industry loads for the selected record, saves, reloads, clears, and create
     await expect(page.locator("#company")).toHaveValue("");
   };
   const editSecond = async () => {
+    await page.locator('#exploreMenu summary').click();
     await page.locator('[data-target="savedContactsSection"]').click();
     await page.locator('.edit-btn[data-id="' + secondId + '"]').click();
     await expect(page.locator("#company")).toHaveValue(second.company);
   };
   await page.goto("/");
   await waitForAppReady(page);
+  await page.locator('#exploreMenu summary').click();
   await page.locator('[data-target="contactFormSection"]').click();
   await page.locator("#company").fill(first.company);
   await page.locator("#companySuggestions .suggestion-item").filter({ hasText: first.company }).click();

@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt';
 
 const mocks = vi.hoisted(() => ({ createPool: vi.fn() }));
 vi.mock('mysql2/promise', () => ({ default: { createPool: mocks.createPool } }));
-vi.mock('dotenv', () => ({ default: { config: vi.fn() } }));
+vi.mock('dotenv', () => ({ default: { config: vi.fn(({processEnv})=>{if(!processEnv)return {parsed:{}};for(const k of ['DB_HOST','DB_PORT','DB_USER','DB_PASSWORD','DB_NAME','SESSION_SECRET','SESSION_TREND_SOURCE_TIME_ZONE'])processEnv[k]=process.env[k];return {parsed:processEnv}}) } }));
 
 beforeEach(() => {
   vi.resetModules();
@@ -17,7 +17,7 @@ afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 async function loginIn(name, storedRole, email = 'dev-admin@example.invalid', matches = true, session = {}) {
   const env = { APP_ENV: name, NODE_ENV: '', VITEST: '', CI: '', DEMO_MODE: 'false',
-    DEMO_SYNC_ENABLED: '', DB_HOST: '127.0.0.1', DB_PORT: '3306', DB_USER: 'fixture', DB_PASSWORD: 'fixture',
+    DEMO_SYNC_ENABLED: '', DB_HOST: '127.0.0.1', DB_PORT: '3306', DB_USER: 'careerops_dev_app', DB_PASSWORD: 'fixture', ...(name==='dev'?{DB_NAME:'careerops_dev',SESSION_TREND_SOURCE_TIME_ZONE:'America/Chicago'}:{}),
     RAILWAY_PROJECT_ID: name === 'dev' ? '' : 'fixture',
     RAILWAY_ENVIRONMENT_ID: name === 'dev' ? '' : 'fixture', BUILD_COMMIT_SHA: 'a'.repeat(40),
     SESSION_SECRET: 'synthetic-only-session-0123456789-ABCDEF' };

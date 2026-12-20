@@ -1,6 +1,7 @@
 import {extraSelect,extras,validateExtras,plans,refresh} from './followUpStore.js';
 import {today} from './followUp.js';
 
+import { captureFeedback } from './feedbackSnapshot.js';
 import { normalizeIndustryPatch } from "./contactIndustry.js";
 import { ageAwaitingContacts } from "./contactWorkflowAging.js";
 import { INTERVIEW_STAGES, POSITION_STATUSES, normalizeWorkflowPatch, compatibilityStatusForCreate, legacyWorkflowDefaults } from './contactWorkflow.js';
@@ -33,7 +34,7 @@ console.log("ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸ÃƒÂ¢Ã¢â€šÂ¬Ã‚�
 loadEnvironment(process.env, dotenv.config, path.resolve(__dirname, '..'));
 const environment = resolveEnvironment(process.env);
 const APP_ENV = environment.appEnv;
-const enhanced=process.env.FOLLOW_UP_ENABLED==='true' && !['demo','test'].includes(APP_ENV);
+const enhanced=(APP_ENV==='qa'||process.env.FOLLOW_UP_ENABLED==='true') && !['demo','test'].includes(APP_ENV);
 const DB_NAME = environment.database;
 const COMMIT_SHA = environment.buildCommitSha;
 const IS_SANDBOX = APP_ENV === "demo";
@@ -79,10 +80,10 @@ const STALE_THRESHOLD_MINUTES = 5;
 const app = express();
 // Railway's HTTPS edge is the immediate proxy. Never trust an arbitrary chain.
 // Production ingress must reach this listener through that edge only.
-if (APP_ENV === "production" || (IS_SANDBOX && entrySnapshotConfig)) app.set("trust proxy", 1);
+if (APP_ENV === "production" || APP_ENV === "qa" || (IS_SANDBOX && entrySnapshotConfig)) app.set("trust proxy", 1);
 
 app.use((req, res, next) => {
-  console.log(`REQ ${req.method} ${req.url}`);
+  console.log(`REQ ${req.method} ${req.path}`);
   next();
 });
 
@@ -136,6 +137,7 @@ app.get(/^\/src\/App\.js/, (req, res) => {
   res.sendFile(path.join(__dirname, "App.js"));
 });
 
+app.use('/src', (req,res,next)=>{res.setHeader('Cache-Control','no-store');next();});
 app.get(/^\/src\/validateContact\.js/, (req, res) => {
   res.type("application/javascript");
   res.sendFile("validateContact.js", {root:__dirname});
@@ -152,9 +154,9 @@ app.use(
   })
 );;
 
-app.use(express.static(path.join(__dirname, "../ui")));
+if(APP_ENV!=="qa") app.use(express.static(path.join(__dirname, "../ui"), {setHeaders:(res,filePath)=>{if(/\.(html|css|js)$/.test(filePath))res.setHeader('Cache-Control','no-store');}}));
 app.use((req, res, next) => {
-  console.log(`REQ ${req.method} ${req.url}`);
+  console.log(`REQ ${req.method} ${req.path}`);
   next();
 });
 
@@ -166,7 +168,7 @@ app.use(
     resave: false,
     saveUninitialized: false,
     cookie: {
-      secure: APP_ENV === "production" ? true : (IS_SANDBOX && entrySnapshotConfig ? "auto" : false),
+      secure: ["production","qa"].includes(APP_ENV) ? true : (IS_SANDBOX && entrySnapshotConfig ? "auto" : false),
       sameSite: "lax",
       ...(IS_SANDBOX && entrySnapshotConfig ? { maxAge: 60 * 60 * 1000 } : {}),
       httpOnly: true
@@ -174,6 +176,26 @@ app.use(
   })
 );
 
+if(APP_ENV==='qa'){
+  const {mountQA}=await import('../insights-dev/qa.mjs')
+  mountQA(app,pool)
+  // Use only the QA schema and a QA-only relay key for the shared administrator interface.
+  const {mountInsights}=await import('../customerInsights.js')
+  const qaPool={
+    query:sql=>pool.query(sql.replaceAll('customer_visits','qa_visits').replaceAll('customer_feedback','qa_feedback')),
+    execute:(sql,args)=>pool.execute(sql.replaceAll('customer_visits','qa_visits').replaceAll('customer_feedback','qa_feedback'),args)
+  }
+  mountInsights(app,qaPool,process.env.SESSION_SECRET)
+  app.use(express.static(path.join(__dirname,'../ui'),{index:false}))
+}
+const integratedDev=APP_ENV==='dev'&&process.env.INSIGHTS_INTEGRATED==='1'
+export const devPool=integratedDev?pool:null
+if(integratedDev)app.use((req,res,next)=>{
+  if(req.previewAdmin!==true)return res.sendStatus(403)
+  // The loopback preview gateway validates its HttpOnly session before dispatch.
+  req.session.user={id:1,full_name:'DEV administrator',email:'admin@example.invalid',role:'admin'}
+  next()
+})
 const guestSnapshots = IS_SANDBOX && entrySnapshotConfig
   ? createGuestSnapshots({ load: () => fetchSnapshot(entrySnapshotConfig) }) : null;
 
@@ -181,9 +203,11 @@ if (APP_ENV === 'production' && entrySnapshotConfig) {
   const {mountInsights}=await import('../customerInsights.js')
   mountInsights(app,pool,entrySnapshotConfig.token)
   const snapshotPool = await createReadOnlySnapshotPool(mysql, environment.primary, entrySnapshotConfig);
-  app.get('/internal/demo-snapshot', createSnapshotSource({ pool: snapshotPool, token: entrySnapshotConfig.token }));
+  app.get('/internal/demo-snapshot', createSnapshotSource({ pool: snapshotPool, token: entrySnapshotConfig.token, feedback: () => captureFeedback(pool) }));
 }
 if (guestSnapshots) {
+  const {mountCustomerRelay}=await import('../customerRelay.js');
+  mountCustomerRelay(app,entrySnapshotConfig);
   let entryCredits = 10;
   let lastEntryRefill = Date.now();
   app.post('/api/demo-snapshot/session', async (req, res) => {
@@ -240,11 +264,11 @@ function rejectDemoWrite(res, action = "This action") {
 
   return true;
 }
-if(APP_ENV==='production'&&!DEMO_MODE) mountFeedback(app,pool,requireAdmin);
-mountNetwork(app,{pool,production:APP_ENV==="production" && !DEMO_MODE,demo:IS_SANDBOX,config:entrySnapshotConfig,requireAuth});
+if((APP_ENV==='production'||APP_ENV==='qa'||integratedDev)&&!DEMO_MODE) mountFeedback(app,pool,requireAdmin);
+mountNetwork(app,{pool,production:(APP_ENV==="production" || APP_ENV==="qa" || integratedDev) && !DEMO_MODE,demo:IS_SANDBOX,config:entrySnapshotConfig,requireAuth});
 
 function requireAuth(req, res, next) {
-  console.log("requireAuth session user:", req.session.user);
+
 
   if (IS_SANDBOX) {
     if (!req.session.user) {
@@ -266,6 +290,7 @@ function requireAuth(req, res, next) {
 }
 
 app.post("/api/auth/register", async (req, res) => {
+  if(APP_ENV==="qa")return res.sendStatus(403)
   // LIVE uses its existing owner account; public account creation is disabled.
   if (APP_ENV === "production") {
     return res.status(403).json({ error: "Registration is disabled in production." });
@@ -565,7 +590,7 @@ const getLatestGates=createQualityGateLoader(octokit,{cacheMs:process.env.GITHUB
 app.get("/api/github/actions-summary", async (req, res) => {
   try {
     res.setHeader('Cache-Control','no-store');
-    res.json(isCIMode()
+    res.json((isCIMode()||integratedDev)
       ? await latestQualityGates({actions:{listWorkflowRuns:async()=>({data:{workflow_runs:[]}})}})
       : await getLatestGates());
   } catch (error) {
@@ -2068,7 +2093,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const bindHost = APP_ENV === "dev" || APP_ENV === "test" ? "127.0.0.1" : "0.0.0.0";
   app.listen(PORT, bindHost, () => {
     console.log(`Server running on port ${PORT}`);
-    if (APP_ENV === "production" && (enhanced||process.env.CONTACT_GHOSTING_ENABLED === "true")) {
+    if (["production","qa"].includes(APP_ENV) && (enhanced||process.env.CONTACT_GHOSTING_ENABLED === "true")) {
       const ageContacts = () => (enhanced?refresh(pool):ageAwaitingContacts(pool))
         .catch(error => console.error("Contact aging failed:", error.code));
       void ageContacts();

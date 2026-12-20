@@ -24,8 +24,9 @@ test('Detail Viewer end-to-end flow', async ({ page }) => {
   expect(apiContacts.length).toBeGreaterThan(0);
 
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  // Telemetry keeps the network active. Wait for the actual saved contacts UI.
   await goToSavedContacts(page);
+  await expect(page.locator('#contactsTable tbody tr').first()).toBeVisible();
 
   const contactRows = page.locator('#contactsTable tbody tr');
 

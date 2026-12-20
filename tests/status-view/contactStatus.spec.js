@@ -13,7 +13,8 @@ test('totals, filters, badges, keyboard sorting and selections agree',async({pag
   const path=new URL(route.request().url()).pathname;
   if(path==='/api/auth/me')return route.fulfill({json:{app_env:'demo',user:{role:'guest'}}});
   if(path==='/api/contacts')return route.fulfill({json:records});
-  if(path==='/api/reports')return route.fulfill({json:[]});
+  if(path==='/api/reports')return route.fulfill({json:[{id:1,week_start:'2026-11-01',week_end:'2026-11-07',submitted:1}]});
+  if(path==='/api/employer-feedback')return route.fulfill({json:{day:'2026-12-20',capturedAt:'2026-12-20T18:00:00Z',counts:{received:7,updated:4,verified:2,rejected:1,screening:0,assessment:1,interviews:1,unmatched:1,pending:3}}});
   if(path.startsWith('/api/'))return route.fulfill({status:500,json:{error:'Optional service unavailable in fixture'}});
   const file=path==='/'?'ui/index.html':path.slice(1);
   try {return route.fulfill({body:await readFile(resolve(file)),contentType:file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html'});}
@@ -21,9 +22,17 @@ test('totals, filters, badges, keyboard sorting and selections agree',async({pag
  });
  await page.goto('http://careerops.test/');
  await expect(page.locator('html')).toHaveAttribute('data-careerops-ready','true');
+ const feedback = page.locator('.dashPanel').filter({has:page.getByRole('heading',{name:'Employer feedback · Snapshot'})});
+ await expect(feedback).toContainText('Received: 7');
+ await expect(feedback).toContainText('Pending across all dates: 3');
+ await page.locator('#exploreMenu summary').click();
  await page.getByTestId('saved-contacts-nav').click();
  await expect(page.locator('#contactVisibleCount')).toHaveText('Showing 4 of 4 records');
  await expect(page.locator('#contactsTable tbody tr')).toHaveCount(4);
+ await expect(page.locator('link[rel="stylesheet"][href^="/src/App.css"]')).toHaveAttribute('href','/src/App.css?v=dashboard17');
+ expect(await page.locator('#contactTotals .contact-totals-grid').evaluate(el=>getComputedStyle(el).display)).toBe('grid');
+ expect(await page.locator('#contactsTable .tone-amber').first().evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(254, 243, 199)');
+ expect(await page.locator('[data-sort="company"]').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
  await expect(page.locator('#dashboardContactTotals')).toHaveCount(0);
  await expect(page.locator('#contactTotals')).toContainText('All records:');
  await expect(page.locator('#contactTotals')).toContainText('All records: 4');
@@ -66,5 +75,18 @@ test('totals, filters, badges, keyboard sorting and selections agree',async({pag
  await page.screenshot({path:testInfo.outputPath('contact-status-desktop.png'),fullPage:true});
  await page.setViewportSize({width:390,height:844});
  await page.screenshot({path:testInfo.outputPath('contact-status-mobile.png'),fullPage:true});
+ const scroll = page.locator('.contact-status-scroll');
+ expect(await scroll.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
+ await page.locator('.view-contact-btn[data-id="1"]').click();
+ await expect(page.locator('#detailViewerSection')).toHaveClass(/active-section/);
+ await expect(page.locator('#detailViewerSection')).toContainText('Thrivent');
+ await page.locator('#exploreMenu summary').click();
+ await page.locator('#exploreMenu [data-target="weeklyReportHistorySection"]').click();
+ await expect(page.locator('#unemploymentExportBtn')).toBeVisible();
+ await expect(page.locator('#unemploymentExportBtn')).toBeDisabled();
+ await page.locator('.report-radio').first().check();
+ await expect(page.locator('#unemploymentExportBtn')).toBeDisabled();
+ await page.getByRole('button',{name:'Back to Contact Status',exact:true}).click();
+ await expect(page.locator('#savedContactsSection')).toHaveClass(/active-section/);
  expect(errors).toEqual([]);
 });
