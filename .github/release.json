@@ -1,1 +1,5 @@
-{"branch":"qa","version":5,"upstream":"d31dd208677df90a7e344758fb65e593d31b8de7"}
+{
+  "branch": "qa",
+  "version": 6,
+  "upstream": "26d26d286ef7f69b7b1c5287bd046e62e9f30b60"
+}
