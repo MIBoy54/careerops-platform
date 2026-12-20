@@ -29,4 +29,4 @@ Actual provider consent, sending and interoperability are not verified until reg
 
 ## Verification
 
-Local verification: 598 unit tests passed (6 skipped), including 8 outbound-mail checks. Three browser checks passed: required-field blocking and draft preservation, plus Outlook and Gmail exact-message approval using simulated providers. Real OAuth sign-in and real submission remain unverified until app registration, owner consent, private database migration, and a separately approved test message.
+Local verification: 599 unit tests passed (6 skipped), including 9 outbound-mail checks. Three browser checks passed: required-field blocking and draft preservation, plus Outlook and Gmail exact-message approval using simulated providers. Real OAuth sign-in and real submission remain unverified until app registration, owner consent, private database migration, and a separately approved test message.

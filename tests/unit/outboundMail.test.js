@@ -69,4 +69,15 @@ describe('actual outbound route boundaries',()=>{
    expect(f.row.state).toBe('unknown');expect((await f.post('/api/mail/send',send())).status).toBe(409);expect(request.mock.calls.filter(([url])=>url.endsWith('/sendMail'))).toHaveLength(1);
   }finally{await f.close();}
  });
+ it('rejects expired reviews and only claims one of simultaneous approvals',async()=>{
+  const request=vi.fn(async url=>url.includes('/me?')?new Response(JSON.stringify({mail:'owner@example.com'})):new Response(null,{status:202}));
+  const f=await fixture({request});try{
+   f.row.current=0;expect((await f.post('/api/mail/send',send())).status).toBe(409);expect(request).not.toHaveBeenCalled();
+   f.row.current=1;
+   const results=await Promise.all([f.post('/api/mail/send',send()),f.post('/api/mail/send',send())]);
+   expect(results.map(r=>r.status).sort()).toEqual([200,409]);
+   expect(request.mock.calls.filter(([url])=>url.endsWith('/sendMail'))).toHaveLength(1);
+  }finally{await f.close();}
+ });
+
 });
