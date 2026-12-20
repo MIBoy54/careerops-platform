@@ -23,8 +23,12 @@ test('totals, filters, badges, keyboard sorting and selections agree',async({pag
  await page.goto('http://careerops.test/');
  await expect(page.locator('html')).toHaveAttribute('data-careerops-ready','true');
  const feedback = page.locator('.dashPanel').filter({has:page.getByRole('heading',{name:'Employer feedback · Snapshot'})});
- await expect(feedback).toContainText('Received: 7');
- await expect(feedback).toContainText('Pending across all dates: 3');
+ await expect(feedback).toContainText('7 received · 4 updated · 3 pending');
+ await expect(feedback.getByText('Pending across all dates (3)',{exact:true})).toBeVisible();
+ await expect(feedback.getByText('AI / Automated Screening (0)',{exact:true})).toHaveCount(0);
+ await feedback.getByText('Pending across all dates (3)',{exact:true}).click();
+ await expect(feedback).toContainText('Individual message details remain private.');
+ await expect(feedback.getByRole('link',{name:'Open message'})).toHaveCount(0);
  await page.locator('#exploreMenu summary').click();
  await page.getByTestId('saved-contacts-nav').click();
  await expect(page.locator('#contactVisibleCount')).toHaveText('Showing 4 of 4 records');
