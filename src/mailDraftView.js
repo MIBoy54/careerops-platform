@@ -39,6 +39,8 @@ export function createMailDraft(form){
   field('subject').value=(field('kind').selectedIndex?'Thank you — ':'Following up — ')+role+(company?' at '+company:'');
   field('message').value='Hi '+who+',\n\n'+(field('kind').selectedIndex?'Thank you for taking the time to discuss '+role+' at '+company+'. I appreciated learning about the team and would welcome the chance to continue the conversation.':'I’m following up on '+role+' at '+company+'. Is there an update on timing or next steps?')+'\n\nBest,\nBruce';
  }
+ // Initialize before the summary's default toggle so delayed toggle events cannot erase typed fields.
+ root.querySelector('summary').addEventListener('click',()=>{if(!root.open)generate();});
  root.ontoggle=()=>{if(root.open)generate()};
  root.addEventListener('input',()=>{revision++;dirty=true;review=null;if(validated)showErrors(validateMail(value()),false);});
  field('kind').onchange=()=>{if(dirty && !confirm('Replace the current edited draft with a new message template?')){field('kind').selectedIndex=kindIndex;return;}kindIndex=field('kind').selectedIndex;dirty=false;generate();};
