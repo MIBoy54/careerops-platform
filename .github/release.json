@@ -1,4 +1,5 @@
 {
-  "branch": "develop",
-  "version": 9
+  "branch": "qa",
+  "version": 9,
+  "upstream": "18ecc8a4aef25493ff2562816d9f9c922df3afea"
 }
