@@ -1,5 +1,5 @@
 let config, microsoft;
-const grants={outlook:['Mail.Send','User.Read'],gmail:'https://www.googleapis.com/auth/gmail.send openid email'};
+const grants={outlook:['Mail.Send','User.Read'],gmail:'https://www.googleapis.com/auth/gmail.send openid https://www.googleapis.com/auth/userinfo.email'};
 const script = src => new Promise((resolve,reject)=>{
  const el=document.createElement('script');el.src=src;el.onload=resolve;el.onerror=()=>reject(Error('Mailbox sign-in library could not load.'));document.head.append(el);
 });
@@ -19,8 +19,12 @@ export async function connectMailbox(provider){
   if(!window.google?.accounts?.oauth2)await script('https://accounts.google.com/gsi/client');
   token=await new Promise((resolve,reject)=>{
    const client=window.google.accounts.oauth2.initTokenClient({client_id:c.clients.gmail,scope:grants.gmail,callback:r=>{
-    if(r.error || !window.google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/gmail.send','openid','email'))reject(Error('Mailbox permission was not granted.'));
-    else resolve(r.access_token);
+    if(r.error){reject(Error('Google did not authorize this mailbox connection. Connect again and review the permission request.'));return;}
+    const granted=(...scopes)=>window.google.accounts.oauth2.hasGrantedAllScopes(r,...scopes);
+    if(!granted('https://www.googleapis.com/auth/gmail.send')){reject(Error('Gmail send permission was not granted. Connect again and review the send-mail permission.'));return;}
+    if(!granted('openid')||!(granted('https://www.googleapis.com/auth/userinfo.email')||granted('email'))){reject(Error('Google account identification permission was not granted. Connect again and review the account permission.'));return;}
+    if(typeof r.access_token!=='string'||!r.access_token){reject(Error('Google did not return a mailbox access token. Connect again.'));return;}
+    resolve(r.access_token);
    },error_callback:()=>reject(Error('Mailbox connection was canceled or blocked.'))});client.requestAccessToken({prompt:'consent'});
   });
  }
