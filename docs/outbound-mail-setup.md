@@ -29,4 +29,8 @@ Actual provider consent, sending and interoperability are not verified until reg
 
 ## Verification
 
-Local verification: 599 unit tests passed (6 skipped), including 9 outbound-mail checks. Three browser checks passed: required-field blocking and draft preservation, plus Outlook and Gmail exact-message approval using simulated providers. Real OAuth sign-in and real submission remain unverified until app registration, owner consent, private database migration, and a separately approved test message.
+Local verification: 605 unit tests passed (6 skipped), including 9 outbound-mail checks and 6 Gmail authorization cases. Three browser checks passed: required-field blocking and draft preservation, plus Outlook and Gmail exact-message approval using simulated providers. Real OAuth sign-in and real submission remain unverified until app registration, owner consent, private database migration, and a separately approved test message.
+
+## Gmail permission names
+
+The browser requests the full `https://www.googleapis.com/auth/userinfo.email` scope. Google may represent that same identity permission using its full name or the `email` alias. Both are accepted, but Gmail send permission, OpenID identity and an access token are all still required. A declined send permission is reported separately from missing account identity. Regression coverage exercises the real browser connection module with a canonical synthetic Google response; no real email is sent.
