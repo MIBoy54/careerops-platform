@@ -26,11 +26,17 @@ test('missing mail data is red, focused and blocked while edits survive closing 
 
 for(const provider of ['outlook','gmail'])test(provider+' sends only after exact-message approval',async({page})=>{
  let reviews=0,sends=0;
+ if(provider==='gmail')await page.addInitScript(()=>{window.google={accounts:{oauth2:{
+  hasGrantedAllScopes:(response,...scopes)=>scopes.every(scope=>response.scope.split(' ').includes(scope)),
+  initTokenClient:options=>({requestAccessToken:()=>options.callback({access_token:'synthetic-test-token',scope:'openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/gmail.send'})})
+ }}};});
  await page.route('http://careerops.test/**',async route=>{
   const path=new URL(route.request().url()).pathname;
-  if(path==='/src/mailAuth.js')return route.fulfill({contentType:'text/javascript',body:"export async function connectMailbox(provider){return {provider,email:'owner@example.com',token:'synthetic-test-token'};}"});
+  if(path==='/src/mailAuth.js'&&provider==='outlook')return route.fulfill({contentType:'text/javascript',body:"export async function connectMailbox(provider){return {provider,email:'owner@example.com',token:'synthetic-test-token'};}"});
   if(path==='/api/auth/me')return route.fulfill({json:{app_env:'production',follow_up_enabled:true,user:{id:1,role:'admin'}}});
   if(path==='/api/contacts'||path==='/api/reports')return route.fulfill({json:[]});
+  if(path==='/api/mail/config')return route.fulfill({json:{enabled:true,clients:{gmail:'synthetic-public-client'}}});
+  if(path==='/api/mail/identity')return route.fulfill({json:{email:'owner@example.com'}});
   if(path==='/api/mail/review'){reviews++;expect(route.request().postDataJSON().to).toBe('recruiter@example.com');return route.fulfill({json:{reviewId:'synthetic-review',state:'ready'}});}
   if(path==='/api/mail/send'){sends++;expect(route.request().postDataJSON().approved).toBe(true);return route.fulfill({json:{state:'submitted',message:'Submitted. Delivery is not confirmed.'}});}
   if(path.startsWith('/api/'))return route.fulfill({status:503,json:{error:'Optional fixture unavailable'}});
@@ -44,6 +50,8 @@ for(const provider of ['outlook','gmail'])test(provider+' sends only after exact
  await page.getByLabel('I verified this is the intended recruiter or employer address').check();
  await page.getByRole('button',{name:'Connect selected mailbox'}).click();
  await expect(page.locator('.mail-draft [data-status]')).toContainText('Connected: owner@example.com');
+ await expect(page.getByLabel('Recipient email',{exact:true})).toHaveValue('recruiter@example.com');
+ await expect(page.getByLabel('I verified this is the intended recruiter or employer address')).toBeChecked();
  await page.getByRole('button',{name:'Review & Send',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'Review email before sending'});await expect(dialog).toBeVisible();
  await expect(dialog).toContainText('From: owner@example.com');await expect(dialog).toContainText('To: recruiter@example.com');expect(reviews).toBe(1);expect(sends).toBe(0);
