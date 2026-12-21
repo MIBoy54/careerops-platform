@@ -50,6 +50,8 @@ for(const provider of ['outlook','gmail'])test(provider+' sends only after exact
  await page.getByLabel('I verified this is the intended recruiter or employer address').check();
  await page.getByRole('button',{name:'Connect selected mailbox'}).click();
  await expect(page.locator('.mail-draft [data-status]')).toContainText('Connected: owner@example.com');
+ await expect(page.getByLabel('Recipient email',{exact:true})).toHaveValue('recruiter@example.com');
+ await expect(page.getByLabel('I verified this is the intended recruiter or employer address')).toBeChecked();
  await page.getByRole('button',{name:'Review & Send',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'Review email before sending'});await expect(dialog).toBeVisible();
  await expect(dialog).toContainText('From: owner@example.com');await expect(dialog).toContainText('To: recruiter@example.com');expect(reviews).toBe(1);expect(sends).toBe(0);
